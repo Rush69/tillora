@@ -420,3 +420,22 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
 .chart.xdense .bar-date{font-size:7.5px}
 .chart.single{justify-content:center}
 .chart.single .bar-wrap{flex:0 0 84px}
+
+
+/* --- Gemini 9.1: aksi Laporan jauh + besar, grafik 31 hari lega, pesanan kosong bersih --- */
+.report-actions{display:flex;align-items:center;justify-content:space-between;gap:28px;min-width:230px}
+.report-action{flex:0 0 auto;min-width:96px;min-height:44px;padding:10px 18px;border-radius:10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.report-action.receipt-action{margin-right:auto;background:var(--primary);border:1.5px solid var(--primary);color:#fff}
+.report-action.receipt-action:hover{background:#143527}
+.report-action.void-action{margin-left:auto;background:#FEF2F2;border:1.5px solid #FCA5A5;color:#B91C1C}
+.report-action.void-action:hover{background:#FEE2E2;border-color:#F87171}
+.report-action:focus-visible{outline:3px solid rgba(27,67,50,.28);outline-offset:2px}
+.chart.xdense{gap:1px;padding-left:6px;padding-right:6px}
+.chart.xdense .bar-value{font-size:8px;top:-20px}
+.chart.xdense .bar-date{font-size:8.5px}
+@media(max-width:760px){
+  table.report-table td.report-actions{justify-content:space-between;gap:36px;padding-top:12px}
+  table.report-table td.report-actions::before{display:none}
+  .report-actions{min-width:0;width:100%}
+  .report-action{flex:0 0 42%;min-width:104px;min-height:48px;padding:12px 14px}
+}

@@ -350,7 +350,8 @@ function totals(){
 }
 function autosave(){
   S.draft.savedAt=new Date().toISOString();save();
-  $("#draft-meta").textContent="Tersimpan "+fmtTime(new Date())+" WIB";
+  const meta=$("#draft-meta");meta.hidden=S.draft.items.length===0;
+  meta.textContent=S.draft.items.length?"Tersimpan "+fmtTime(new Date())+" WIB":"";
 }
 function addItem(p){
   const stock=p.stock??0;
@@ -413,6 +414,7 @@ $("#receipt-share").onclick=async()=>{
   }catch{/* pengguna membatalkan bagikan */}
 };
 /* Saran AI Laporan tidak boleh basi: data berubah -> saran lama dibuang. */
+let insightRangeKey=null;
 function resetInsight(){
   const list=$("#ai-insight-list"),meta=$("#ai-insight-meta");
   if(list&&list.querySelector(".insight")){
@@ -424,7 +426,31 @@ function renderTicket(feedCode){
   /* Transaksi baru dimulai (draft ada item) → struk LUNAS lama hilang.
      Struk hanya tampil lagi setelah Bayar transaksi ini (pay()). */
   if(S.draft.items.length)hideReceipt();
+  /* Keranjang kosong: tidak ada label "Belum tersimpan" yang membingungkan. */
+  const draftMeta=$("#draft-meta");
+  draftMeta.hidden=S.draft.items.length===0;
+  draftMeta.textContent=S.draft.items.length
+    ?(S.draft.savedAt?"Tersimpan "+fmtTime(S.draft.savedAt)+" WIB":"Tersimpan otomatis"):"";
   const box=$("#ticket-items");
+  /* Peringatan cap AI mengikuti keadaan terbaru: angka stok/jumlah selalu
+     benar, dan hilang sendiri kalau item dikurangi/dihapus/stok ditambah. */
+  const capNote=$("#ai-tx-note");
+  if(capNote&&capNote.dataset.capCodes){
+    let codes=[];try{codes=JSON.parse(capNote.dataset.capCodes);}catch{}
+    const relevant=codes.map(code=>{
+      const i=S.draft.items.find(x=>x.code===code),prod=S.products.find(x=>x.code===code);
+      return i&&prod&&i.qty>=(prod.stock??0)?{i,prod}:null;
+    }).filter(Boolean);
+    if(!relevant.length){
+      delete capNote.dataset.capCodes;
+      capNote.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";
+    }else{
+      capNote.textContent=relevant.map(({i,prod})=>i.qty>(prod.stock??0)
+        ?`Stok ${i.name} cuma ${prod.stock??0}, pesanan ${i.qty}`
+        :`Stok ${i.name} cuma ${prod.stock??0}, jumlah dibatasi ${prod.stock??0}`).join("; ")
+        +". Cek dulu sebelum bayar ya.";
+    }
+  }
   $("#ticket-empty").hidden=S.draft.items.length>0;
   box.innerHTML=S.draft.items.map((i,idx)=>{const prod=S.products.find(p=>p.code===i.code),img=prod&&cafeImage(prod);
     return `<div class="t-item ${feedCode===i.code?"feed":""}">
@@ -587,7 +613,8 @@ function pay(){
   /* State AI dibersihkan sesudah bayar: teks + peringatan lama tidak basi. */
   const aiIn=$("#ai-tx-input");if(aiIn)aiIn.value="";
   const aiMeta=$("#ai-tx-meta");if(aiMeta)aiMeta.textContent="ketik atau bicara, cek dulu sebelum bayar";
-  const aiNote=$("#ai-tx-note");if(aiNote)aiNote.textContent="Ketik atau tekan Suara lalu bicara. AI cuma bantu isi, cek dulu sebelum tekan Bayar.";
+  const aiNote=$("#ai-tx-note");if(aiNote){delete aiNote.dataset.capCodes;aiNote.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+  renderFrequent(); /* badge stok Menu favorit langsung benar sesudah bayar */
   resetInsight();
   $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;
   $("#sticky-count").textContent="Keranjang kosong";$("#sticky-total").textContent=rp(0);
@@ -622,8 +649,12 @@ function reportRows(){
     .sort((a,b)=>b.date.localeCompare(a.date));
 }
 function renderReport(){
-  resetInsight();
   const rows=reportRows(),{from,to}=range();
+  /* Pindah menu lalu balik ke Laporan periode sama: panel Saran tidak
+     di-clear. Hanya ganti periode (atau data berubah via bayar/batal) yang reset. */
+  const rangeKey=from+"|"+to;
+  if(insightRangeKey!==null&&insightRangeKey!==rangeKey)resetInsight();
+  insightRangeKey=rangeKey;
   const lunas=rows.filter(x=>x.status==="lunas");
   const omzet=lunas.reduce((a,x)=>a+x.total,0);
   $("#report-title").textContent=preset==="month"
@@ -647,13 +678,16 @@ function renderReport(){
   const ribu=n=>n>=10000?String(Math.round(n/1000)):(n/1000).toLocaleString("id-ID",{maximumFractionDigits:1});
   const chartEl=$("#report-chart");
   chartEl.className="chart"+(days.length===1?" single":days.length>24?" dense xdense":days.length>14?" dense":"");
-  chartEl.innerHTML=days.length&&Object.keys(byDay).length?days.map(d=>{const v=byDay[d]||0;return `<div class="bar-wrap" role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(v)}" title="${fmtDateKey(d)} (WIB): ${rp(v)}"><span class="bar-value num">${v?ribu(v):""}</span><div class="bar" style="height:${v?Math.max(6,v/max*100):2}%"></div><span class="bar-date">${d.slice(8)}</span></div>`;}).join("")
+  /* 25-31 hari: label nilai + tanggal hanya tiap 5 hari dan hari terakhir,
+     supaya tidak crowding/bertumpuk di HP. Nilai penuh tetap di title/aria. */
+  const sparseLabels=days.length>24;
+  chartEl.innerHTML=days.length&&Object.keys(byDay).length?days.map((d,i)=>{const v=byDay[d]||0;const showLabel=!sparseLabels||i%5===0||i===days.length-1;return `<div class="bar-wrap" role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(v)}" title="${fmtDateKey(d)} (WIB): ${rp(v)}"><span class="bar-value num">${v&&showLabel?ribu(v):""}</span><div class="bar" style="height:${v?Math.max(6,v/max*100):2}%"></div><span class="bar-date">${showLabel?d.slice(8):""}</span></div>`;}).join("")
     :'<div class="empty">Belum ada penjualan untuk ditampilkan di grafik.</div>';
   $("#report-table").innerHTML=rows.length?`<table class="report-table"><thead><tr><th>No. struk</th><th>Tanggal</th><th>Pelanggan</th><th>Cara bayar</th><th>Total</th><th>Status</th><th></th></tr></thead>
     <tbody>${rows.map(x=>`<tr class="${x.status==="void"?"voided":""}"><td class="mono nowrap-cell" data-label="No. struk">${x.id}</td>
       <td class="nowrap-cell" data-label="Tanggal">${fmtDateTime(x.date)} WIB</td><td data-label="Pelanggan">${x.customer}</td>
       <td data-label="Cara bayar">${x.method}</td><td class="num nowrap-cell" data-label="Total">${rp(x.total)}</td><td data-label="Status">${x.status==="void"?"Dibatalkan":"Lunas"}</td>
-      <td data-label=""><button class="ghost" data-receipt="${x.id}">Struk</button>${x.status==="lunas"?` <button class="ghost" data-void="${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
+      <td class="report-actions" data-label=""><button type="button" class="report-action receipt-action" data-receipt="${x.id}" aria-label="Lihat struk ${x.id}">Struk</button>${x.status==="lunas"?`<button type="button" class="report-action void-action" data-void="${x.id}" aria-label="Batalkan pesanan ${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td data-label="Total lunas" colspan="4"><strong>Total lunas (${lunas.length} pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
     :'<div class="empty">Belum ada penjualan. Coba periode lain atau terima pesanan baru.</div>';

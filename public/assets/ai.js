@@ -4,11 +4,10 @@ const $ai = s => document.querySelector(s);
 function aiMetaText(d){
   /* Label jujur: fallback disebut fallback, bukan istilah samar yang
      menyiratkan AI live. */
-  const mode = d.mode === "nebius-live" ? "Nebius tersambung"
-    : d.mode === "static-fallback" ? "parser lokal di browser (fallback), Nebius belum tersambung"
-    : "parser lokal (fallback), Nebius belum tersambung";
-  const tok = d.usage && d.usage.total_tokens ? ` · ${d.usage.total_tokens} token` : "";
-  return `AI: ${mode}`;
+  const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
+    : d.mode === "static-fallback" ? "Parser lokal di browser (fallback), Nebius belum tersambung"
+    : "Parser lokal (fallback), Nebius belum tersambung";
+  return mode;
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
 function apiUrl(path){ return path.replace(/^\//,""); }
@@ -38,6 +37,12 @@ async function aiPost(path, body){
     return staticFallback(path, body);
   }
 }
+function setAiHeadings(live){
+  const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title");
+  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, parser lokal bantu isi";
+  if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, parser lokal bantu isi";
+  if(insight)insight.textContent=live?"✦ Saran dari AI Nebius":"✦ Saran dari parser lokal";
+}
 async function refreshAiMode(){
   const el = $ai("#ai-mode"); if(!el) return;
   try{
@@ -45,9 +50,10 @@ async function refreshAiMode(){
     if(!res.ok) throw new Error("status AI tidak bisa dicek");
     const h = await res.json();
     if(!h || h.app !== "tillora") throw new Error("status AI tidak bisa dibaca");
-    el.textContent = h.aiMode === "nebius-live" ? "✦ AI Nebius tersambung" : "✦ Parser lokal (fallback) · Nebius belum tersambung";
-    el.classList.toggle("live", h.aiMode === "nebius-live");
-  }catch{ el.textContent = "✦ Parser lokal (fallback) · Nebius belum tersambung"; el.classList.remove("live"); }
+    const live=h.aiMode === "nebius-live";
+    el.textContent = live ? "✦ AI Nebius tersambung" : "✦ Parser lokal (fallback) · Nebius belum tersambung";
+    el.classList.toggle("live", live); setAiHeadings(live);
+  }catch{ el.textContent = "✦ Parser lokal (fallback) · Nebius belum tersambung"; el.classList.remove("live"); setAiHeadings(false); }
 }
 refreshAiMode();
 
@@ -202,6 +208,12 @@ if(voiceBtn) voiceBtn.onclick = () => {
   voiceStart();
 };
 
+const aiTxInput=$ai("#ai-tx-input");
+if(aiTxInput)aiTxInput.addEventListener("input",()=>{
+  const note=$ai("#ai-tx-note");
+  if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
+    note.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+});
 const txForm = $ai("#ai-tx-form");
 if(txForm) txForm.onsubmit = async e => {
   e.preventDefault();
@@ -240,18 +252,23 @@ if(txForm) txForm.onsubmit = async e => {
     if(short.length){
       const msg = short.map(({i,p})=>`Stok ${i.name} cuma ${p.stock??0}, pesanan ${i.qty}`).join("; ")
         + ". Kurangi dulu sebelum bayar ya.";
+      note.dataset.capCodes=JSON.stringify(short.map(({i})=>i.code));
       note.textContent = msg;
       TL.toast(msg);
     } else if(cappedMsgs.length || (d.capped && d.capped.length)){
       if(!cappedMsgs.length) cappedMsgs.push(...d.capped);
+      note.dataset.capCodes=JSON.stringify(d.items.map(i=>i.code));
       note.textContent = cappedMsgs.join("; ") + ". Cek dulu sebelum bayar ya.";
       TL.toast(cappedMsgs.join("; ") + ".");
-    } else if(d.customer){
+    } else {
+      delete note.dataset.capCodes;
+      if(d.customer){
       TL.toast(`Pesanan diisi untuk ${d.customer.name}${d.customer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`);
     } else if(d.customerName){
       TL.toast(`Pelanggan "${d.customerName}" belum ada di Data, pesanan masih umum. Cek dulu ya.`);
     } else {
       TL.toast(`Pesanan sudah diisi (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
+    }
     }
     $ai("#pay-btn").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
