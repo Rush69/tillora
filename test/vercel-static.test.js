@@ -51,9 +51,19 @@ test("parser browser static fallback sama hasil", ()=>{
   assert.equal(localParser.parseMaster("pelanggan Ibu Rina 081234567890 member").kind,"customer");
   assert.ok(localParser.localInsight({transactions:[],products:[]}).insights.length>=1);
 });
-test("seed demo cafe konsisten tanpa sembako", ()=>{
+test("seed demo cafe 21 item 3 kategori tanpa sembako", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
-  for(const name of ["Kopi Susu Gula Aren","Croissant Mentega","Matcha Latte","Cinnamon Roll","Air Mineral 600ml"])
+  const menu = app.match(/const MENU=\[([\s\S]*?)\];/)[1];
+  const items = [...menu.matchAll(/name:"([^"]+)"[^}]*type:"([^"]+)",price:(\d+)/g)];
+  assert.equal(items.length,21);
+  const byCat = {};
+  for(const [,name,type,price] of items){
+    byCat[type]=(byCat[type]||0)+1;
+    assert.ok(+price>=6000 && +price<=30000, name+" harga realistis");
+  }
+  assert.deepEqual(byCat,{Minuman:9,Bakery:6,"Makanan Ringan":6});
+  for(const name of ["Espresso","Americano","Cafe Latte","Cappuccino","Pain au Chocolat","Banana Bread","Kentang Goreng","Chicken Wings","Dimsum Ayam"])
     assert.ok(app.includes(name), name);
   assert.ok(!app.includes("Beras Organik"));
+  assert.ok(app.includes('const FREQUENT=["BRV-001","BRV-014","BRV-032","SNK-001"]'));
 });

@@ -7,23 +7,46 @@ const today=()=>new Date();
 const iso=d=>d.toISOString().slice(0,10);
 const KEY="tillora-v1";
 
+/* Menu demo cafe: 21 item — Minuman 9, Bakery 6, Makanan Ringan 6. */
+const MENU=[
+  {id:"BRV-001",name:"Kopi Susu Gula Aren",code:"BRV-001",image:"assets/items/kopi-susu.jpg",type:"Minuman",price:18000,stock:24},
+  {id:"BRV-002",name:"Espresso",code:"BRV-002",image:"assets/items/espresso.jpg",type:"Minuman",price:15000,stock:30},
+  {id:"BRV-003",name:"Americano",code:"BRV-003",image:"assets/items/americano.jpg",type:"Minuman",price:18000,stock:28},
+  {id:"BRV-004",name:"Cafe Latte",code:"BRV-004",image:"assets/items/cafe-latte.jpg",type:"Minuman",price:22000,stock:20},
+  {id:"BRV-005",name:"Cappuccino",code:"BRV-005",image:"assets/items/cappuccino.jpg",type:"Minuman",price:22000,stock:18},
+  {id:"BRV-032",name:"Matcha Latte",code:"BRV-032",image:"assets/items/matcha-latte.jpg",type:"Minuman",price:25000,stock:12},
+  {id:"BRV-006",name:"Cokelat Panas",code:"BRV-006",image:"assets/items/cokelat-panas.jpg",type:"Minuman",price:20000,stock:16},
+  {id:"BRV-007",name:"Red Velvet Latte",code:"BRV-007",image:"assets/items/red-velvet-latte.jpg",type:"Minuman",price:23000,stock:10},
+  {id:"MNM-600",name:"Air Mineral 600ml",code:"MNM-600",image:"assets/items/air-mineral.jpg",type:"Minuman",price:6000,stock:60},
+  {id:"BRV-014",name:"Croissant Mentega",code:"BRV-014",image:"assets/items/croissant.jpg",type:"Bakery",price:22000,stock:4},
+  {id:"BRV-021",name:"Cinnamon Roll",code:"BRV-021",image:"assets/items/cinnamon-roll.jpg",type:"Bakery",price:24000,stock:3},
+  {id:"BKR-001",name:"Pain au Chocolat",code:"BKR-001",image:"assets/items/pain-au-chocolat.jpg",type:"Bakery",price:24000,stock:8},
+  {id:"BKR-002",name:"Banana Bread",code:"BKR-002",image:"assets/items/banana-bread.jpg",type:"Bakery",price:20000,stock:9},
+  {id:"BKR-003",name:"Cheese Danish",code:"BKR-003",image:"assets/items/cheese-danish.jpg",type:"Bakery",price:23000,stock:7},
+  {id:"BKR-004",name:"Almond Croissant",code:"BKR-004",image:"assets/items/almond-croissant.jpg",type:"Bakery",price:28000,stock:5},
+  {id:"SNK-001",name:"Kentang Goreng",code:"SNK-001",image:"assets/items/kentang-goreng.jpg",type:"Makanan Ringan",price:18000,stock:22},
+  {id:"SNK-002",name:"Chicken Wings",code:"SNK-002",image:"assets/items/chicken-wings.jpg",type:"Makanan Ringan",price:28000,stock:11},
+  {id:"SNK-003",name:"Pisang Goreng Keju",code:"SNK-003",image:"assets/items/pisang-goreng-keju.jpg",type:"Makanan Ringan",price:15000,stock:14},
+  {id:"SNK-004",name:"Roti Bakar Cokelat Keju",code:"SNK-004",image:"assets/items/roti-bakar.jpg",type:"Makanan Ringan",price:16000,stock:13},
+  {id:"SNK-005",name:"Singkong Keju",code:"SNK-005",image:"assets/items/singkong-keju.jpg",type:"Makanan Ringan",price:15000,stock:12},
+  {id:"SNK-006",name:"Dimsum Ayam",code:"SNK-006",image:"assets/items/dimsum-ayam.jpg",type:"Makanan Ringan",price:20000,stock:15}];
+const FREQUENT=["BRV-001","BRV-014","BRV-032","SNK-001"];
+
 function seed(){
   const now=today(), tx=[];
   const names=["Ibu Rina","Pak Dedi","Sari","Budi","Maya"];
+  const basket=[0,0,9,5,15,0,3,10,16,0,5,18,1,20];
   for(let i=0;i<14;i++){const d=new Date(now);d.setDate(d.getDate()-(i%9));d.setHours(8+(i%8),12*i%60);
+    const a=MENU[basket[i]],b=MENU[(basket[i]+7)%MENU.length],qa=1+(i%3);
+    const items=[{name:a.name,code:a.code,qty:qa,price:a.price},{name:b.name,code:b.code,qty:1,price:b.price}];
     tx.push({id:"INV-"+String(4100+i),date:d.toISOString(),customer:names[i%5],method:i%3?"QRIS":"Tunai",
-      items:[{name:"Kopi Susu Gula Aren",qty:1+(i%3),price:18000}],total:(1+(i%3))*18000,status:"lunas",user:"kasir"});}
+      items,total:items.reduce((sum,x)=>sum+x.qty*x.price,0),status:"lunas",user:"kasir"});}
   return {
     customers:[
       {id:"CUST-0042",name:"Ibu Rina",code:"0812-0000-0042",type:"Member",email:"",address:"",note:""},
       {id:"CUST-0043",name:"Pak Dedi",code:"0813-0000-0043",type:"Umum",email:"",address:"",note:""},
       {id:"CUST-0044",name:"Sari",code:"0815-0000-0044",type:"Member",email:"",address:"",note:""}],
-    products:[
-      {id:"BRV-001",name:"Kopi Susu Gula Aren",code:"BRV-001",image:"assets/items/kopi-susu.jpg",type:"Minuman",price:18000,stock:24},
-      {id:"BRV-014",name:"Croissant Mentega",code:"BRV-014",image:"assets/items/croissant.jpg",type:"Bakery",price:22000,stock:4},
-      {id:"BRV-032",name:"Matcha Latte",code:"BRV-032",image:"assets/items/matcha-latte.jpg",type:"Minuman",price:25000,stock:12},
-      {id:"BRV-021",name:"Cinnamon Roll",code:"BRV-021",image:"assets/items/cinnamon-roll.jpg",type:"Bakery",price:24000,stock:3},
-      {id:"MNM-600",name:"Air Mineral 600ml",code:"MNM-600",image:"assets/items/air-mineral.jpg",type:"Minuman",price:6000,stock:60}],
+    products:MENU.map(x=>({...x})),
     transactions:tx,
     draft:{customer:null,items:[],method:"QRIS",savedAt:null},
     seq:4114, user:null
@@ -31,15 +54,16 @@ function seed(){
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||seed();}catch{S=seed();}
-/* Demo cafe: bersihkan item non-cafe dari data lokal lama. */
+/* Demo cafe: bersihkan non-cafe, lengkapi menu baru di data lokal lama. */
 if(Array.isArray(S.products)){
   S.products=S.products.filter(p=>p.code!=="GRS-101"&&p.type!=="Sembako");
-  if(!S.products.some(p=>p.code==="BRV-032"))
-    S.products.push({id:"BRV-032",name:"Matcha Latte",code:"BRV-032",image:"assets/items/matcha-latte.jpg",type:"Minuman",price:25000,stock:12});
-  const cafeImages={"BRV-001":"assets/items/kopi-susu.jpg","BRV-014":"assets/items/croissant.jpg","BRV-032":"assets/items/matcha-latte.jpg","BRV-021":"assets/items/cinnamon-roll.jpg","MNM-600":"assets/items/air-mineral.jpg"};
-  S.products.forEach(p=>{if(cafeImages[p.code])p.image=cafeImages[p.code];});
-  const cafeOrder=["BRV-001","BRV-014","BRV-032","BRV-021","MNM-600"];
-  S.products.sort((a,b)=>(cafeOrder.indexOf(a.code)+1||99)-(cafeOrder.indexOf(b.code)+1||99));
+  for(const m of MENU){
+    const old=S.products.find(p=>p.code===m.code);
+    if(old){old.image=m.image;old.type=m.type;}
+    else S.products.push({...m});
+  }
+  const order=MENU.map(m=>m.code);
+  S.products.sort((a,b)=>(order.indexOf(a.code)+1||99)-(order.indexOf(b.code)+1||99));
 }
 if(S.draft&&Array.isArray(S.draft.items))
   S.draft.items=S.draft.items.filter(i=>i.code!=="GRS-101");
@@ -213,7 +237,7 @@ function updateChange(){
 $("#cash-in").oninput=updateChange;
 $$(".pay").forEach(b=>b.onclick=()=>{S.draft.method=b.dataset.pay;autosave();renderTicket();});
 function renderFrequent(){
-  $("#frequent").innerHTML=S.products.slice(0,4).map(p=>`<button class="freq-card" data-freq="${p.code}">
+  $("#frequent").innerHTML=FREQUENT.map(c=>S.products.find(p=>p.code===c)).filter(Boolean).map(p=>`<button class="freq-card" data-freq="${p.code}">
     ${cafeImage(p)?`<img class="freq-img" src="${cafeImage(p)}" alt="" loading="lazy" onerror="this.remove()">`:""}
     <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small>${p.code}</small><span class="num">${rp(p.price)}</span></button>`).join("");
   $$("[data-freq]").forEach(b=>b.onclick=()=>addItem(S.products.find(p=>p.code===b.dataset.freq)));
