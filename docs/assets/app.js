@@ -1,7 +1,7 @@
 "use strict";
 /* Tillora — demo lokal. Ganti layer `store` dengan API PHP/MySQL/PostgreSQL (lihat README). */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const cafeImage=p=>(window.CAFE_IMAGES&&window.CAFE_IMAGES[p.code])||p.image;
+const cafeImage=p=>(p.image&&p.image.startsWith("data:")?p.image:(window.CAFE_IMAGES&&window.CAFE_IMAGES[p.code])||p.image);
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const today=()=>new Date();
 const iso=d=>d.toISOString().slice(0,10);
@@ -59,7 +59,7 @@ if(Array.isArray(S.products)){
   S.products=S.products.filter(p=>p.code!=="GRS-101"&&p.type!=="Sembako");
   for(const m of MENU){
     const old=S.products.find(p=>p.code===m.code);
-    if(old){old.image=m.image;old.type=m.type;}
+    if(old){if(!(old.image&&old.image.startsWith("data:")))old.image=m.image;old.type=m.type;}
     else S.products.push({...m});
   }
   const order=MENU.map(m=>m.code);
@@ -67,7 +67,7 @@ if(Array.isArray(S.products)){
 }
 if(S.draft&&Array.isArray(S.draft.items))
   S.draft.items=S.draft.items.filter(i=>i.code!=="GRS-101");
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch{return false;}};
 save();
 
 let toastTimer;
@@ -132,6 +132,36 @@ $("#dash-command").onsubmit=e=>{
   else{go("transaksi");$("#item-input").value=q;$("#item-input").dispatchEvent(new Event("input"));}
 };
 
+/* ---------- foto produk ---------- */
+/* Upload foto: potong persegi tengah, kompres JPEG 560px -> data URI
+   kecil agar muat localStorage. Dipakai form produk baru + ganti foto existing. */
+function compressPhoto(file){
+  return new Promise((resolve,reject)=>{
+    if(!file||!file.type.startsWith("image/"))return reject(new Error("File harus gambar (JPG/PNG)."));
+    if(file.size>12*1024*1024)return reject(new Error("Foto terlalu besar (maks 12 MB)."));
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      try{
+        const side=Math.min(img.naturalWidth,img.naturalHeight),out=Math.min(560,side);
+        const c=document.createElement("canvas");c.width=c.height=out;
+        c.getContext("2d").drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,out,out);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg",0.82));
+      }catch(e){URL.revokeObjectURL(url);reject(e);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Foto tidak bisa dibaca."));};
+    img.src=url;
+  });
+}
+let pendingPhoto="";
+function setPendingPhoto(dataUri){
+  pendingPhoto=dataUri||"";
+  $("#m-photo-preview").hidden=!pendingPhoto;
+  if(pendingPhoto)$("#m-photo-preview").src=pendingPhoto;
+  $("#m-photo-empty").hidden=!!pendingPhoto;
+  $("#m-photo-remove").hidden=!pendingPhoto;
+}
+
 /* ---------- master ---------- */
 const CAT_OPTIONS={customer:["Umum","Member"],product:["Minuman","Bakery","Makanan Ringan"]};
 function renderCatSeg(){
@@ -146,10 +176,18 @@ function renderCatSeg(){
 $("#m-type").onchange=e=>{
   const prod=e.target.value==="product";
   $("#m-price-wrap").hidden=!prod;
+  $("#m-photo-wrap").hidden=!prod;
   $("#m-code-label").textContent=prod?"Kode produk":"Telepon / kode";
   renderCatSeg();
 };
 renderCatSeg();
+$("#m-photo").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  try{setPendingPhoto(await compressPhoto(f));toast("Foto siap — simpan master untuk memasangnya.");}
+  catch(err){const er=$("#m-error");er.textContent=err.message;er.hidden=false;}
+};
+$("#m-photo-remove").onclick=()=>setPendingPhoto("");
 $("#m-details-btn").onclick=()=>{
   const d=$("#m-details"),open=d.hidden;d.hidden=!open;
   $("#m-details-btn").textContent=open?"Hide details":"Show details";
@@ -166,23 +204,36 @@ $("#master-form").onsubmit=e=>{
   const rec={id:code||(type==="customer"?"CUST-":"SKU-")+Math.floor(1000+Math.random()*9000),
     name,code:code||"—",type:$("#m-cat").value.trim()||"Umum",
     email:$("#m-email").value,address:$("#m-address").value,note:$("#m-note").value};
-  if(type==="product")rec.price=+$("#m-price").value||0;
-  list.push(rec);save();e.target.reset();renderCatSeg();renderMaster();
+  if(type==="product"){rec.price=+$("#m-price").value||0;if(pendingPhoto)rec.image=pendingPhoto;}
+  list.push(rec);const ok=save();e.target.reset();setPendingPhoto("");renderCatSeg();renderMaster();renderFrequent();
+  if(!ok)toast("Penyimpanan browser penuh — foto terlalu banyak/besar.");
   toast(`${name} tersimpan.`,()=>{const i=list.indexOf(rec);if(i>-1)list.splice(i,1);save();renderMaster();});
 };
 $("#master-search").oninput=renderMaster;
+let editingPhotoId=null;
+$("#master-photo-file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  const rec=S.products.find(x=>x.id===editingPhotoId);editingPhotoId=null;
+  if(!f||!rec)return;
+  try{
+    rec.image=await compressPhoto(f);
+    const ok=save();renderMaster();renderFrequent();renderTicket();
+    toast(ok?`Foto ${rec.name} diganti.`:"Penyimpanan browser penuh — foto belum tersimpan permanen.");
+  }catch(err){toast(err.message);}
+};
 function renderMaster(){
   const q=($("#master-search").value||"").toLowerCase();
   const cust=S.customers.filter(c=>(c.name+c.code).toLowerCase().includes(q));
   const prod=S.products.filter(p=>(p.name+p.code).toLowerCase().includes(q));
-  const row=(x,kind)=>`<tr><td>${kind==="product"&&cafeImage(x)?`<img class="master-thumb" src="${cafeImage(x)}" alt="" loading="lazy" onerror="this.remove()">`:""}<input class="inline-edit" value="${x.name.replace(/"/g,"&quot;")}" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}"></td>
+  const row=(x,kind)=>`<tr><td>${kind==="product"?(cafeImage(x)?`<img class="master-thumb" src="${cafeImage(x)}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="master-thumb-empty">tanpa foto</span>'):""}<input class="inline-edit" value="${x.name.replace(/"/g,"&quot;")}" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}">${kind==="product"?`<button type="button" class="btn master-photo-btn" data-photo="${x.id}">Foto</button>`:""}</td>
     <td class="mono">${x.code}</td><td>${x.type}</td><td class="num">${kind==="product"?rp(x.price):"—"}</td></tr>`;
   $("#master-list").innerHTML=`
     <h3>Pelanggan (${cust.length})</h3>
     ${cust.length?`<table><thead><tr><th>Nama</th><th>Telepon</th><th>Tipe</th><th></th></tr></thead><tbody>${cust.map(c=>row(c,"customer")).join("")}</tbody></table>`:'<div class="empty">Tidak ada pelanggan cocok.</div>'}
     <h3>Produk (${prod.length})</h3>
     ${prod.length?`<table><thead><tr><th>Nama</th><th>Kode</th><th>Kategori</th><th>Harga</th></tr></thead><tbody>${prod.map(p=>row(p,"product")).join("")}</tbody></table>`:'<div class="empty">Tidak ada produk cocok.</div>'}
-    <p class="hint">Nama bisa diedit langsung di tabel (inline edit), tersimpan saat pindah field.</p>`;
+    <p class="hint">Nama bisa diedit langsung di tabel. Tombol Foto mengganti foto produk yang sudah ada.</p>`;
+  $$("[data-photo]").forEach(b=>b.onclick=()=>{editingPhotoId=b.dataset.photo;$("#master-photo-file").click();});
   $$("[data-edit]").forEach(inp=>inp.onchange=()=>{
     const[kind,id]=inp.dataset.edit.split(":");
     const list=kind==="customer"?S.customers:S.products;
@@ -216,7 +267,9 @@ function renderTicket(feedCode){
   if(S.draft.items.length)hideReceipt();
   const box=$("#ticket-items");
   $("#ticket-empty").hidden=S.draft.items.length>0;
-  box.innerHTML=S.draft.items.map((i,idx)=>`<div class="t-item ${feedCode===i.code?"feed":""}">
+  box.innerHTML=S.draft.items.map((i,idx)=>{const prod=S.products.find(p=>p.code===i.code),img=prod&&cafeImage(prod);
+    return `<div class="t-item ${feedCode===i.code?"feed":""}">
+    ${img?`<img class="t-thumb" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="t-thumb-empty"></span>'}
     <div><span class="name">${i.name}</span><span class="code">${i.code}${i.edited?' <span class="badge edited" title="Harga diubah dari master '+rp(i.masterPrice)+'">Edited</span>':""}</span></div>
     <div class="qty"><button data-dec="${idx}" aria-label="Kurangi">−</button>
       <input data-qty="${idx}" type="number" min="1" value="${i.qty}" aria-label="Qty ${i.name}">
@@ -224,7 +277,7 @@ function renderTicket(feedCode){
     <div><input class="price-edit num" data-price="${idx}" type="number" min="0" step="500" value="${i.price}" aria-label="Harga ${i.name}">
       <div class="num" style="text-align:right;font-weight:700">${rp(i.qty*i.price)}</div>
       <button class="remove" data-remove="${idx}" aria-label="Hapus ${i.name}">hapus</button></div>
-  </div>`).join("");
+  </div>`;}).join("");
   const{sub,disc,total}=totals();
   $("#t-subtotal").textContent=rp(sub);
   $("#t-discount").textContent="−"+rp(disc);

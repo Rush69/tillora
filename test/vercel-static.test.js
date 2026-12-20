@@ -67,3 +67,17 @@ test("seed demo cafe 21 item 3 kategori tanpa sembako", ()=>{
   assert.ok(!app.includes("Beras Organik"));
   assert.ok(app.includes('const FREQUENT=["BRV-001","BRV-014","BRV-032","SNK-001"]'));
 });
+test("upload foto produk: preview, kompres, ganti foto existing", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  assert.ok(html.includes('id="m-photo" type="file" accept="image/*"'));
+  assert.ok(html.includes('id="m-photo-preview"'));
+  assert.ok(html.includes('id="master-photo-file"'));
+  assert.ok(app.includes("function compressPhoto"));
+  assert.ok(app.includes('toDataURL("image/jpeg",0.82)'));
+  assert.ok(app.includes("rec.image=pendingPhoto"));
+  assert.ok(app.includes("rec.image=await compressPhoto(f)"));
+  // foto upload (data URI) menang atas foto bawaan & tidak ditimpa migrasi
+  assert.ok(app.includes('p.image.startsWith("data:")'));
+  assert.ok(app.includes('if(!(old.image&&old.image.startsWith("data:")))'));
+});

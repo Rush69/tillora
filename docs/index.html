@@ -90,6 +90,16 @@
             <div class="segmented" id="m-cat-seg" role="radiogroup" aria-labelledby="m-cat-label"></div>
           </div>
           <label id="m-price-wrap" hidden>Harga (Rp)<input id="m-price" type="number" min="0" step="500" placeholder="18000"></label>
+          <div class="field" id="m-photo-wrap" hidden><span>Foto produk</span>
+            <div class="photo-row">
+              <img id="m-photo-preview" class="photo-preview" alt="Preview foto produk" hidden>
+              <span id="m-photo-empty" class="photo-empty">Tanpa foto</span>
+              <label class="btn photo-btn">Upload foto<input id="m-photo" type="file" accept="image/*" hidden></label>
+              <button type="button" class="btn" id="m-photo-remove" hidden>Hapus</button>
+            </div>
+            <p class="hint">JPG/PNG dari HP/galeri — otomatis dipotong persegi &amp; dikompres, tersimpan di browser ini.</p>
+          </div>
+          <input id="master-photo-file" type="file" accept="image/*" hidden>
           <button type="button" class="linklike" id="m-details-btn" aria-expanded="false">Show details</button>
           <div id="m-details" hidden>
             <label>Email<input id="m-email" type="email" placeholder="nama@email.id"></label>
