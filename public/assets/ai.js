@@ -266,6 +266,6 @@ if(insightBtn) insightBtn.onclick = async () => {
     meta.textContent = aiMetaText(d);
     list.innerHTML = (d.insights||[]).map(i =>
       `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
-      || '<p class="hint">Belum ada saran untuk waktu ini.</p>';
+      || '<p class="hint">Belum ada saran untuk periode ini.</p>';
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; list.innerHTML='<p class="hint">Saran AI belum bisa dimuat. Coba lagi sebentar ya.</p>'; }
 };

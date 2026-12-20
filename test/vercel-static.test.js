@@ -109,9 +109,9 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   assert.ok(html.includes('<span class="kbd-label">⌘K</span><span class="palette-search"'));
   assert.ok(css.includes(".palette-search{display:none"));
   // copy Gemini
-  for(const t of ["Pilih menu, cek, lalu bayar.","ketik biasa, cek dulu sebelum bayar",
+  for(const t of ["Pilih menu, cek, lalu bayar.","ketik atau bicara, cek dulu sebelum bayar",
     'placeholder="2 kopi susu, 1 roti buat Bu Rina"',
-    "AI cuma bantu isi. Cek dulu sebelum tekan Bayar.",
+    "Ketik atau tekan Suara lalu bicara. AI cuma bantu isi, cek dulu sebelum tekan Bayar.",
     "Pelanggan baru? Ketik namanya, lalu pilih + Tambah.",
     "Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi."])
     assert.ok(html.includes(t), t);
@@ -302,4 +302,46 @@ test("Input suara AI: MediaRecorder mulai/berhenti, transkrip server, fallback j
   assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
   assert.ok(css.includes(".voice-btn.listening{"));
   assert.ok(css.includes(".voice-btn.sending{"));
+});
+
+test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa periode, helper suara", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // Beranda: grid quick (Pesanan penuh, Tambah+Laporan sebaris), kalimat total tidak berulang
+  assert.ok(css.includes(".quick{display:grid;grid-template-columns:1fr 1fr"));
+  assert.ok(css.includes(".quick .btn.primary{grid-column:1/-1}"));
+  assert.ok(app.includes('$("#dash-tape-sub").textContent="Menampilkan transaksi terakhir, bisa termasuk hari sebelumnya.";'));
+  assert.ok(!app.includes("Hari ini (WIB) ${todays.length} pesanan"));
+  // titik metode hilang: metode jadi badge sendiri, bukan "· QRIS" menggantung
+  assert.ok(app.includes('<span class="method-badge">${x.method}'));
+  assert.ok(!app.includes("WIB · ${x.method}"));
+  assert.ok(css.includes(".method-badge{"));
+  // Laporan: urutan chip Hari ini/7 hari/Bulan ini/Pilih tanggal, grid 2x2 mobile
+  assert.ok(html.indexOf('data-preset="today"') < html.indexOf('data-preset="week"'));
+  assert.ok(html.indexOf('data-preset="week"') < html.indexOf('data-preset="month"'));
+  assert.ok(html.indexOf('data-preset="month"') < html.indexOf('data-preset="custom"'));
+  assert.ok(css.includes("#view-report .chips{display:grid;grid-template-columns:1fr 1fr"));
+  assert.ok(css.includes(".custom-range{display:grid;grid-template-columns:1fr 1fr"));
+  // Unduh CSV sekunder (outline), bukan primary hijau solid
+  assert.ok(html.includes('<button class="btn btn-secondary" id="export-csv">Unduh CSV</button>'));
+  assert.ok(!html.includes('btn primary" id="export-csv"'));
+  assert.ok(css.includes(".btn-secondary{background:var(--surface);color:var(--primary)"));
+  // label nilai grafik + tanggal + aria
+  assert.ok(app.includes('class="bar-value num">${rpShort(byDay[d])}'));
+  assert.ok(app.includes('class="bar-date">${d.slice(8)}'));
+  assert.ok(app.includes('role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}"'));
+  assert.ok(css.includes(".bar-value{"));
+  // frasa AI/laporan: periode, bukan waktu
+  assert.ok(html.includes("membaca penjualan pada periode ini."));
+  assert.ok(app.includes("belum ada penjualan pada periode ini."));
+  assert.ok(ai.includes("Belum ada saran untuk periode ini."));
+  assert.ok(!html.includes("di waktu ini") && !app.includes("di waktu ini"));
+  // Pesanan: chip kategori 2x2 mobile, Makanan Ringan tidak orphan
+  assert.ok(css.includes(".freq-filter{display:grid;grid-template-columns:1fr 1fr"));
+  // helper suara: ketik atau bicara
+  assert.ok(html.includes("Tulis atau ucapkan pesanan, AI bantu isi"));
+  assert.ok(html.includes("ketik atau bicara, cek dulu sebelum bayar"));
+  assert.ok(html.includes("Ketik atau tekan Suara lalu bicara."));
 });

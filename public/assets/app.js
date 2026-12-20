@@ -186,11 +186,11 @@ function renderDashboard(){
     :(window.matchMedia("(max-width:1023px)").matches
       ?"Cari menu di bawah buat mulai pesanan."
       :"Cari menu di bawah buat mulai pesanan, atau tekan F2.");
-  $("#dash-tape-sub").textContent=`Hari ini (WIB) ${todays.length} pesanan · ${rp(omzet)}. Daftar di bawah transaksi terakhir, bisa termasuk hari sebelumnya.`;
+  $("#dash-tape-sub").textContent="Menampilkan transaksi terakhir, bisa termasuk hari sebelumnya.";
   const tape=$("#dash-tape");
   const rows=[...S.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
   tape.innerHTML=rows.length?rows.map(x=>`<div class="tape-row ${x.status==="void"?"voided":""}">
-    <div><strong>${x.customer}</strong><small class="mono">${x.id} · ${fmtDateTime(x.date)} WIB · ${x.method}${x.status==="void"?" · Dibatalkan":""}</small></div>
+    <div><strong>${x.customer}</strong><small class="mono">${x.id} · ${fmtDateTime(x.date)} WIB</small><span class="method-badge">${x.method}${x.status==="void"?" · Dibatalkan":""}</span></div>
     <strong class="num tape-total">${rp(x.total)}</strong></div>`).join("")
     :'<div class="empty">Belum ada penjualan. Pesanan yang sudah dibayar akan muncul di sini.</div>';
 }
@@ -542,12 +542,13 @@ function renderReport(){
     :preset==="today"?"Hari ini":preset==="week"?"7 hari terakhir":"Tanggal pilihan";
   $("#report-summary").textContent=rows.length
     ?`${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB) · penjualan ${rp(omzet)} · ${lunas.length} pesanan dibayar · rata-rata ${rp(lunas.length?omzet/lunas.length:0)}`
-    :`${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB) · belum ada penjualan di waktu ini.`;
+    :`${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB) · belum ada penjualan pada periode ini.`;
   // grafik batang monokrom per hari
   const byDay={};lunas.forEach(x=>{const d=wibKey(x.date);byDay[d]=(byDay[d]||0)+x.total;});
   const days=Object.keys(byDay).sort(),max=Math.max(1,...Object.values(byDay));
+  const rpShort=n=>n>=1000000?(n/1000000).toLocaleString("id-ID",{maximumFractionDigits:1})+"jt":n>=1000?Math.round(n/1000)+"rb":String(n);
   $("#report-chart").innerHTML=days.length?days.map(d=>
-    `<div class="bar" style="height:${Math.max(6,byDay[d]/max*100)}%" title="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}"><span>${d.slice(8)}</span></div>`).join("")
+    `<div class="bar-wrap" role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}" title="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}"><span class="bar-value num">${rpShort(byDay[d])}</span><div class="bar" style="height:${Math.max(6,byDay[d]/max*100)}%"></div><span class="bar-date">${d.slice(8)}</span></div>`).join("")
     :'<div class="empty">Belum ada penjualan untuk ditampilkan di grafik.</div>';
   $("#report-table").innerHTML=rows.length?`<table class="report-table"><thead><tr><th>No. struk</th><th>Tanggal</th><th>Pelanggan</th><th>Cara bayar</th><th>Total</th><th>Status</th><th></th></tr></thead>
     <tbody>${rows.map(x=>`<tr class="${x.status==="void"?"voided":""}"><td class="mono nowrap-cell" data-label="No. struk">${x.id}</td>
@@ -556,7 +557,7 @@ function renderReport(){
       <td data-label="">${x.status==="lunas"?`<button class="ghost" data-void="${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td data-label="Total lunas" colspan="4"><strong>Total lunas (${lunas.length} pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
-    :'<div class="empty">Belum ada penjualan. Coba waktu lain atau terima pesanan baru.</div>';
+    :'<div class="empty">Belum ada penjualan. Coba periode lain atau terima pesanan baru.</div>';
   $$("[data-void]").forEach(b=>b.onclick=()=>openVoid(b.dataset.void));
 }
 /* Popup Batalkan: konfirmasi + alasan wajib, tanpa dialog bawaan browser. */

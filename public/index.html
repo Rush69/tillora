@@ -62,7 +62,7 @@
       <div class="quick">
         <button class="btn primary" data-go="transaksi">+ Pesanan baru <kbd>F2</kbd></button>
         <button class="btn" data-go="master">+ Tambah data</button>
-        <button class="btn" data-go="report">Laporan bulan ini</button>
+        <button class="btn quick-report" data-go="report">Laporan bulan ini</button>
       </div>
       <h2 class="section-title">Transaksi terakhir</h2>
       <p class="hint" id="dash-tape-sub"></p>
@@ -126,11 +126,11 @@
         <p class="eyebrow">PESANAN BARU</p>
         <h1 class="headline">Pilih menu, cek, lalu bayar.</h1>
         <form id="ai-tx-form" class="panel ai-panel">
-          <div class="ai-head"><strong>✦ Tulis pesanan, AI bantu isi</strong><span class="ai-meta" id="ai-tx-meta">ketik biasa, cek dulu sebelum bayar</span></div>
+          <div class="ai-head"><strong>✦ Tulis atau ucapkan pesanan, AI bantu isi</strong><span class="ai-meta" id="ai-tx-meta">ketik atau bicara, cek dulu sebelum bayar</span></div>
           <div class="ai-row"><input id="ai-tx-input" placeholder="2 kopi susu, 1 roti buat Bu Rina" autocomplete="off">
           <button class="btn voice-btn" type="button" id="ai-voice-btn" aria-pressed="false" aria-label="Isi pesanan pakai suara"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="ai-voice-label">Suara</span></button>
           <button class="btn primary" type="submit">Isi pesanan</button></div>
-          <p class="hint" id="ai-tx-note">AI cuma bantu isi. Cek dulu sebelum tekan Bayar.</p>
+          <p class="hint" id="ai-tx-note">Ketik atau tekan Suara lalu bicara. AI cuma bantu isi, cek dulu sebelum tekan Bayar.</p>
         </form>
         <div class="panel">
           <label for="cust-input">Pelanggan</label>
@@ -200,13 +200,13 @@
       <div class="report-head">
         <h1 class="headline" id="report-title">Bulan ini</h1>
         <div class="export-pill">
-          <button class="btn primary" id="export-csv">Unduh CSV</button>
+          <button class="btn btn-secondary" id="export-csv">Unduh CSV</button>
         </div>
       </div>
       <div class="chips" role="tablist" aria-label="Pilih waktu laporan">
-        <button class="chip on" data-preset="month">Bulan ini</button>
         <button class="chip" data-preset="today">Hari ini</button>
         <button class="chip" data-preset="week">7 hari</button>
+        <button class="chip on" data-preset="month">Bulan ini</button>
         <button class="chip" data-preset="custom">Pilih tanggal</button>
       </div>
       <form id="custom-range" class="custom-range" hidden>
@@ -218,7 +218,7 @@
       <div class="panel ai-panel">
         <div class="ai-head"><strong>✦ Saran dari AI</strong><span class="ai-meta" id="ai-insight-meta">menu laris, stok, dan ide promo</span>
         <button class="btn" id="ai-insight-btn" type="button">Lihat saran</button></div>
-        <div id="ai-insight-list" class="insight-list"><p class="hint">Tekan Lihat saran untuk membaca penjualan di waktu ini.</p></div>
+        <div id="ai-insight-list" class="insight-list"><p class="hint">Tekan Lihat saran untuk membaca penjualan pada periode ini.</p></div>
       </div>
       <div id="report-chart" class="chart" aria-label="Grafik penjualan harian"></div>
       <div class="panel"><div id="report-table"></div></div>
