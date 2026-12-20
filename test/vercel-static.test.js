@@ -280,34 +280,26 @@ test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, u
   assert.ok(!app.includes('prompt("Kenapa'));
 });
 
-test("Input suara AI: Web Speech id-ID, tombol mic, fallback jelas", ()=>{
+test("Input suara AI: MediaRecorder mulai/berhenti, transkrip server, fallback jujur", ()=>{
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   assert.ok(html.includes('id="ai-voice-btn"'));
   assert.ok(html.includes('aria-label="Isi pesanan pakai suara"'));
-  assert.ok(ai.includes("window.SpeechRecognition || window.webkitSpeechRecognition"));
-  assert.ok(ai.includes('rec.lang = "id-ID"'));
-  assert.ok(ai.includes("if(heard) input.value = heard;"));
-  assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
-  assert.ok(ai.includes("Browser ini belum mendukung input suara. Ketik pesanan saja ya."));
+  // Bukan Web Speech lagi (nyangkut di HP): MediaRecorder + getUserMedia
+  assert.ok(!ai.includes("new Recognition()"));
+  assert.ok(ai.includes("navigator.mediaDevices.getUserMedia({ audio:true })"));
+  assert.ok(ai.includes("new MediaRecorder(stream"));
+  assert.ok(ai.includes('label.textContent = "● Berhenti 0:00"'));
+  assert.ok(ai.includes("● Merekam… bicara pesananmu"));
+  assert.ok(ai.includes("VOICE_MAX_MS = 20000"));
+  assert.ok(ai.includes('apiUrl("/api/ai/transcribe")'));
+  assert.ok(ai.includes("voiceConfigured"));
+  // Fallback jujur tanpa key + tetap ketik
+  assert.ok(ai.includes("Transkrip suara belum aktif: key Nebius belum terpasang di server. Ketik pesanan saja ya."));
   assert.ok(ai.includes("Izin mikrofon ditolak."));
+  assert.ok(ai.includes("Browser ini belum mendukung rekam suara. Ketik pesanan saja ya."));
+  assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
   assert.ok(css.includes(".voice-btn.listening{"));
-  // Mobile Chrome nyangkut "Mendengarkan…": continuous false + interim,
-  // timeout 8 detik stop+pesan, ketuk lagi = berhenti, error asli tampil.
-  assert.ok(ai.includes("rec.continuous = false"));
-  assert.ok(ai.includes("rec.interimResults = true"));
-  assert.ok(ai.includes("}, 8000);"));
-  assert.ok(ai.includes("Waktu dengar habis (8 detik)"));
-  assert.ok(ai.includes("(error: timeout)"));
-  assert.ok(ai.includes("rec._manualStop = true"));
-  assert.ok(ai.includes("Ketuk Mendengarkan untuk berhenti."));
-  assert.ok(ai.includes("rec.onerror"));
-  assert.ok(ai.includes("rec.onend"));
-  assert.ok(ai.includes("voiceErrorText(e && e.error)"));
-  assert.ok(ai.includes("` (error: ${code})`") || ai.includes("(error: ${code})"));
-  assert.ok(ai.includes('"network": "Jaringan layanan suara bermasalah.'));
-  assert.ok(ai.includes('"audio-capture": "Mikrofon tidak terdeteksi.'));
-  assert.ok(ai.includes("rec.onaudiostart"));
-  assert.ok(ai.includes("Mikrofon aktif. Bicara pesananmu sekarang"));
+  assert.ok(css.includes(".voice-btn.sending{"));
 });

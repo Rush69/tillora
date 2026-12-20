@@ -4,7 +4,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
-const { aiParseTransaction, aiInsight, aiParseMaster, health } = require("./lib/ai-service");
+const { aiParseTransaction, aiInsight, aiParseMaster, aiTranscribe, health } = require("./lib/ai-service");
 const { config } = require("./lib/nebius");
 
 const ROOT = path.join(__dirname, "public");
@@ -25,10 +25,11 @@ function sendJSON(res, code, obj){
     "content-length":Buffer.byteLength(body), "cache-control":"no-store" });
   res.end(body);
 }
-function readBody(req){
+function readBody(req, limit){
+  limit = limit || 512*1024;
   return new Promise((resolve,reject)=>{
     let size=0; const chunks=[];
-    req.on("data",c=>{ size+=c.length; if(size>512*1024){ reject(new Error("too-large")); req.destroy(); } else chunks.push(c); });
+    req.on("data",c=>{ size+=c.length; if(size>limit){ reject(new Error("too-large")); req.destroy(); } else chunks.push(c); });
     req.on("end",()=>{ try{ resolve(chunks.length?JSON.parse(Buffer.concat(chunks).toString("utf8")):{}); }
       catch{ reject(new Error("bad-json")); } });
     req.on("error",reject);
@@ -39,10 +40,11 @@ const server = http.createServer(async (req,res)=>{
   try{
     if(url.pathname==="/api/health") return sendJSON(res,200,health());
     if(req.method==="POST" && url.pathname.startsWith("/api/ai/")){
-      const body = await readBody(req);
+      const body = await readBody(req, url.pathname==="/api/ai/transcribe" ? 4*1024*1024 : undefined);
       if(url.pathname==="/api/ai/parse-transaction") return sendJSON(res,200,await aiParseTransaction(body));
       if(url.pathname==="/api/ai/insight") return sendJSON(res,200,await aiInsight(body));
       if(url.pathname==="/api/ai/parse-master") return sendJSON(res,200,await aiParseMaster(body));
+      if(url.pathname==="/api/ai/transcribe") return sendJSON(res,200,await aiTranscribe(body));
       return sendJSON(res,404,{ error:"endpoint tidak dikenal" });
     }
     if(req.method!=="GET" && req.method!=="HEAD") return sendJSON(res,405,{ error:"method tidak diizinkan" });
@@ -73,4 +75,4 @@ if(require.main===module){
     });
   }
 }
-module.exports = { server, aiParseTransaction, aiInsight, aiParseMaster };
+module.exports = { server, aiParseTransaction, aiInsight, aiParseMaster, aiTranscribe };

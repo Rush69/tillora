@@ -347,9 +347,10 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
   table.master-table td[data-label="Nama"]{padding-top:10px}
 }
 
-/* --- Input suara AI (Web Speech API id-ID) --- */
+/* --- Input suara AI (MediaRecorder -> transkrip server) --- */
 .voice-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
 .voice-btn.listening{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+.voice-btn.sending{opacity:.65}
 @media(max-width:760px){
   #ai-tx-form .ai-row{flex-direction:row;flex-wrap:wrap}
   #ai-tx-form .ai-row input{flex:1 1 100%}

@@ -69,6 +69,15 @@ harga selalu dari master.
 
 Server membaca `PORT` (default 4173) dan `HOST` (default `0.0.0.0`)
 dari env. Health check: `GET /api/health` → JSON `ok`, mode AI, model.
+Input suara memakai MediaRecorder di browser: tombol **Suara** mulai
+merekam, **Berhenti** mengirim rekaman ke `/api/ai/transcribe` untuk
+transkrip server Nebius Whisper (bahasa Indonesia). Tanpa
+`NEBIUS_API_KEY` transkrip suara **belum aktif** — UI mengatakannya
+terus terang dan kasir tetap ketik manual; jangan klaim suara live
+sebelum key terpasang dan nama model Whisper terverifikasi di katalog
+Token Factory. Hasil transkrip hanya mengisi kolom AI; kasir cek lalu
+tekan Isi pesanan.
+
 Tanpa `NEBIUS_API_KEY` app tetap jalan dengan fallback lokal (badge
 jujur di UI) — key hanya diisi di dashboard platform, tidak di repo.
 
@@ -80,6 +89,7 @@ jujur di UI) — key hanya diisi di dashboard platform, tidak di repo.
 | `NEBIUS_MODEL` | tidak | Default `nvidia/Nemotron-3_5-Lightning`, verifikasi katalog |
 | `NEBIUS_BASE_URL` | tidak | Default `https://api.tokenfactory.nebius.com/v1` |
 | `NEBIUS_TIMEOUT_MS` | tidak | Default 12000 |
+| `NEBIUS_WHISPER_MODEL` | tidak | Default `openai/whisper-large-v3`, verifikasi katalog; suara butuh `NEBIUS_API_KEY` |
 
 **Render (Blueprint, `render.yaml` sudah siap):** push repo → Render
 Dashboard → New → Blueprint → pilih repo → isi `NEBIUS_API_KEY` saat

@@ -49,128 +49,155 @@ async function refreshAiMode(){
 }
 refreshAiMode();
 
-/* Input suara pesanan: Web Speech API bahasa Indonesia.
-   Hasil ucapan masuk kolom AI; kasir cek dulu, lalu tekan Isi pesanan.
-   Mobile Chrome kadang tidak mengirim onresult/onend (nyangkut di
-   "Mendengarkan…"), jadi sesi dibatasi 8 detik, tombol bisa diketuk
-   lagi untuk berhenti, dan semua jalur error/timeout me-reset tombol. */
+/* Input suara pesanan: MediaRecorder (bukan Web Speech API — di HP Rico
+   SpeechRecognition nyangkut "Mendengarkan…" tanpa hasil).
+   Tombol Suara = mulai rekam, ketuk Berhenti = selesai, rekaman dikirim
+   ke /api/ai/transcribe (server Nebius Whisper bila key terpasang).
+   Tanpa key / transkrip gagal: pesan jujur, kasir tetap ketik manual.
+   Hasil transkrip hanya masuk kolom AI; kasir cek, lalu Isi pesanan. */
 const voiceBtn = $ai("#ai-voice-btn");
-let activeRec = null, voiceTimer = null;
-function voiceErrorText(code){
-  const known = {
-    "not-allowed": "Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini, atau ketik pesanan saja ya.",
-    "service-not-allowed": "Layanan suara diblokir browser. Izinkan mikrofon, atau ketik pesanan saja ya.",
-    "no-speech": "Suara belum terdengar. Coba lagi lebih dekat ke mikrofon, atau ketik saja ya.",
-    "audio-capture": "Mikrofon tidak terdeteksi. Cek mikrofon HP, atau ketik pesanan saja ya.",
-    "network": "Jaringan layanan suara bermasalah. Cek internet, coba lagi, atau ketik pesanan saja ya.",
-    "language-not-supported": "Bahasa Indonesia belum didukung layanan suara browser ini. Ketik pesanan saja ya.",
-    "bad-grammar": "Ucapan belum bisa dikenali. Coba bicara lebih pelan, atau ketik pesanan saja ya.",
-    "aborted": "Input suara dihentikan. Ketik pesanan, atau tekan Suara untuk coba lagi ya."
-  };
-  const base = known[code] || "Input suara lagi bermasalah. Ketik pesanan saja ya.";
-  return code ? `${base} (error: ${code})` : base;
-}
-if(voiceBtn) voiceBtn.onclick = () => {
-  const note = $ai("#ai-tx-note"), input = $ai("#ai-tx-input"), label = $ai("#ai-voice-label");
-  /* Ketuk lagi saat mendengarkan = berhenti (jangan buat sesi baru). */
-  if(activeRec){
-    const rec = activeRec;
-    rec._manualStop = true;
-    clearTimeout(voiceTimer); voiceTimer = null; activeRec = null;
-    voiceBtn.setAttribute("aria-pressed","false"); voiceBtn.classList.remove("listening");
-    voiceBtn.setAttribute("aria-label","Isi pesanan pakai suara"); label.textContent = "Suara";
-    note.textContent = input.value.trim()
-      ? "Dihentikan. Ucapan sudah masuk, cek dulu lalu tekan Isi pesanan."
-      : "Dihentikan. Belum ada ucapan yang masuk, ketik pesanan saja ya.";
-    try{ rec.stop(); }catch{ try{ rec.abort(); }catch{} }
-    return;
+let voiceState = "idle"; /* idle | recording | sending */
+let mediaRecorder = null, mediaStream = null, voiceChunks = [];
+let voiceStartedAt = 0, voiceTick = null, voiceAutoStop = null;
+const VOICE_MAX_MS = 20000;
+function voiceUi(state, noteText){
+  const note = $ai("#ai-tx-note"), label = $ai("#ai-voice-label");
+  voiceState = state;
+  voiceBtn.classList.toggle("listening", state === "recording");
+  voiceBtn.classList.toggle("sending", state === "sending");
+  voiceBtn.disabled = state === "sending";
+  voiceBtn.setAttribute("aria-pressed", state === "recording" ? "true" : "false");
+  if(state === "recording"){
+    label.textContent = "● Berhenti 0:00";
+    voiceBtn.setAttribute("aria-label","Berhenti merekam");
+  } else if(state === "sending"){
+    label.textContent = "Mengirim…";
+    voiceBtn.setAttribute("aria-label","Mengirim rekaman untuk ditranskrip");
+  } else {
+    label.textContent = "Suara";
+    voiceBtn.setAttribute("aria-label","Isi pesanan pakai suara");
   }
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!Recognition){
-    note.textContent = "Browser ini belum mendukung input suara. Ketik pesanan saja ya.";
-    if(window.TL) TL.toast("Input suara belum didukung browser ini. Ketik saja ya.");
+  if(noteText) note.textContent = noteText;
+}
+function voiceCleanup(){
+  clearInterval(voiceTick); voiceTick = null;
+  clearTimeout(voiceAutoStop); voiceAutoStop = null;
+  if(mediaStream){ mediaStream.getTracks().forEach(t=>{ try{ t.stop(); }catch{} }); mediaStream = null; }
+  mediaRecorder = null; voiceChunks = [];
+}
+function blobToBase64(blob){
+  return blob.arrayBuffer().then(buf=>{
+    const bytes = new Uint8Array(buf); let bin = "";
+    for(let i=0;i<bytes.length;i+=0x8000)
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
+    return btoa(bin);
+  });
+}
+async function voiceSend(blob, mimeType){
+  const input = $ai("#ai-tx-input");
+  voiceUi("sending", "Rekaman selesai, lagi ditranskrip server…");
+  try{
+    const audioBase64 = await blobToBase64(blob);
+    const res = await fetch(apiUrl("/api/ai/transcribe"), { method:"POST",
+      headers:{"content-type":"application/json"},
+      body: JSON.stringify({ audioBase64, mimeType }) });
+    const d = res.ok ? await res.json().catch(()=>null) : null;
+    if(d && d.ok && d.text){
+      input.value = d.text;
+      voiceUi("idle", d.note || "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.");
+      input.focus();
+    } else {
+      voiceUi("idle", (d && d.note) ||
+        "Transkrip suara belum bisa dipakai di sini. Ketik pesanan saja ya.");
+      input.focus();
+    }
+  }catch{
+    voiceUi("idle", "Rekaman gagal dikirim. Cek internet, atau ketik pesanan saja ya.");
+    input.focus();
+  }
+}
+async function voiceStart(){
+  const input = $ai("#ai-tx-input");
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
+    voiceUi("idle", "Browser ini belum mendukung rekam suara. Ketik pesanan saja ya.");
+    if(window.TL) TL.toast("Rekam suara belum didukung browser ini. Ketik saja ya.");
     input.focus(); return;
   }
-  const rec = new Recognition();
-  rec.lang = "id-ID"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
-  activeRec = rec;
-  let heard = "";
-  const reset = () => {
-    if(activeRec === rec) activeRec = null;
-    clearTimeout(voiceTimer); voiceTimer = null;
-    voiceBtn.setAttribute("aria-pressed","false"); voiceBtn.classList.remove("listening");
-    voiceBtn.setAttribute("aria-label","Isi pesanan pakai suara"); label.textContent = "Suara";
-  };
-  const listeningUi = () => {
-    voiceBtn.setAttribute("aria-pressed","true"); voiceBtn.classList.add("listening");
-    voiceBtn.setAttribute("aria-label","Berhenti mendengarkan");
-    label.textContent = "Mendengarkan…";
-    note.textContent = "Mendengarkan… bicara pesananmu, contoh: dua kopi susu, satu roti. Ketuk Mendengarkan untuk berhenti.";
-  };
-  /* Tampilkan status segera; onstart di sebagian HP terlambat/tidak datang. */
-  listeningUi();
-  /* Batas 8 detik: kalau tidak ada hasil final, stop paksa + pesan jelas. */
-  voiceTimer = setTimeout(() => {
-    if(activeRec !== rec) return;
-    rec._timedOut = true;
-    try{ rec.stop(); }catch{}
-    try{ rec.abort(); }catch{}
-    reset();
-    note.textContent = heard
-      ? "Waktu dengar habis (8 detik). Ucapan sudah masuk, cek dulu lalu tekan Isi pesanan."
-      : "Waktu dengar habis (8 detik), suara belum masuk. Coba lagi lebih dekat, atau ketik pesanan saja ya. (error: timeout)";
-    input.focus();
-  }, 8000);
-  rec.onstart = () => { if(activeRec === rec) listeningUi(); };
-  rec.onaudiostart = () => {
-    if(activeRec === rec)
-      note.textContent = "Mikrofon aktif. Bicara pesananmu sekarang, contoh: dua kopi susu, satu roti. Ketuk Mendengarkan untuk berhenti.";
-  };
-  rec.onspeechstart = () => {
-    if(activeRec === rec) note.textContent = "Suara terdengar, lagi dikenali…";
-  };
-  rec.onresult = e => {
-    if(rec._manualStop || rec._timedOut) return;
-    let finalText = "", interimText = "";
-    for(let i = e.resultIndex || 0; i < e.results.length; i++){
-      const r = e.results[i];
-      if(r.isFinal) finalText += r[0].transcript; else interimText += r[0].transcript;
+  /* Cek dulu: tanpa key Nebius di server, jangan suruh kasir rekam sia-sia. */
+  try{
+    const res = await fetch(apiUrl("/api/health"));
+    const h = res.ok ? await res.json().catch(()=>null) : null;
+    if(!h || h.app !== "tillora" || !h.voiceConfigured){
+      voiceUi("idle", "Transkrip suara belum aktif: key Nebius belum terpasang di server. Ketik pesanan saja ya.");
+      input.focus(); return;
     }
-    heard = (finalText || interimText).trim() || heard;
-    if(heard) input.value = heard;
-    if(finalText.trim()){
-      note.textContent = "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.";
-      /* Hasil final sudah dapat: stop sendiri, jangan tunggu onend HP. */
-      clearTimeout(voiceTimer); voiceTimer = null;
-      try{ rec.stop(); }catch{}
-      reset();
-    } else if(interimText.trim()){
-      note.textContent = `Mendengar: “${interimText.trim()}”…`;
-    }
-  };
-  rec.onnomatch = () => {
-    if(rec._manualStop || rec._timedOut) return;
-    reset();
-    note.textContent = "Ucapan belum bisa dikenali. Coba bicara lebih pelan, atau ketik pesanan saja ya. (error: no-match)";
-  };
-  rec.onerror = e => {
-    if(rec._manualStop || rec._timedOut) return;
-    reset();
-    note.textContent = voiceErrorText(e && e.error);
-  };
-  rec.onend = () => {
-    if(rec._manualStop || rec._timedOut) return;
-    const wasListening = activeRec === rec;
-    reset();
-    if(wasListening && !heard)
-      note.textContent = "Suara belum masuk. Coba lagi lebih dekat ke mikrofon, atau ketik pesanan saja ya.";
-    else if(wasListening && heard)
-      note.textContent = "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.";
-  };
-  try{ rec.start(); }catch(err){
-    reset();
-    note.textContent = voiceErrorText((err && err.name) || "start-failed");
+  }catch{
+    voiceUi("idle", "Transkrip suara belum bisa dicek di sini. Ketik pesanan saja ya.");
+    input.focus(); return;
   }
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+  }catch(err){
+    const denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+    voiceUi("idle", denied
+      ? "Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini, atau ketik pesanan saja ya."
+      : "Mikrofon tidak terdeteksi. Cek mikrofon HP, atau ketik pesanan saja ya.");
+    input.focus(); return;
+  }
+  const mimeType = ["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus",""]
+    .find(t=>!t || MediaRecorder.isTypeSupported(t));
+  mediaStream = stream; voiceChunks = [];
+  try{
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+  }catch{
+    voiceCleanup();
+    voiceUi("idle", "Rekam suara belum bisa dimulai di browser ini. Ketik pesanan saja ya.");
+    input.focus(); return;
+  }
+  mediaRecorder.ondataavailable = e => { if(e.data && e.data.size) voiceChunks.push(e.data); };
+  mediaRecorder.onerror = () => {
+    voiceCleanup();
+    voiceUi("idle", "Rekaman bermasalah. Coba lagi, atau ketik pesanan saja ya.");
+  };
+  mediaRecorder.onstop = () => {
+    const type = (mediaRecorder && mediaRecorder.mimeType) || mimeType || "audio/webm";
+    const blob = new Blob(voiceChunks, { type });
+    voiceCleanup();
+    if(!blob.size){
+      voiceUi("idle", "Rekaman kosong, suara belum masuk. Coba lagi lebih dekat, atau ketik saja ya.");
+      input.focus(); return;
+    }
+    voiceSend(blob, type.split(";")[0]);
+  };
+  voiceStartedAt = Date.now();
+  voiceUi("recording", "● Merekam… bicara pesananmu, contoh: dua kopi susu, satu roti. Ketuk Berhenti kalau selesai.");
+  voiceTick = setInterval(()=>{
+    const sec = Math.floor((Date.now()-voiceStartedAt)/1000);
+    const label = $ai("#ai-voice-label");
+    if(label && voiceState === "recording")
+      label.textContent = `● Berhenti 0:${String(sec).padStart(2,"0")}`;
+  }, 250);
+  voiceAutoStop = setTimeout(()=>{
+    if(voiceState === "recording" && mediaRecorder && mediaRecorder.state !== "inactive"){
+      $ai("#ai-tx-note").textContent = "Batas rekam 20 detik, rekaman dikirim…";
+      try{ mediaRecorder.stop(); }catch{}
+    }
+  }, VOICE_MAX_MS);
+  try{ mediaRecorder.start(250); }catch{
+    voiceCleanup();
+    voiceUi("idle", "Rekam suara belum bisa dimulai. Ketik pesanan saja ya.");
+  }
+}
+if(voiceBtn) voiceBtn.onclick = () => {
+  if(voiceState === "sending") return;
+  if(voiceState === "recording"){
+    if(mediaRecorder && mediaRecorder.state !== "inactive"){
+      try{ mediaRecorder.stop(); }catch{ voiceCleanup(); voiceUi("idle"); }
+    } else { voiceCleanup(); voiceUi("idle"); }
+    return;
+  }
+  voiceStart();
 };
 
 const txForm = $ai("#ai-tx-form");
