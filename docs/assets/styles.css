@@ -233,3 +233,38 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
   .price-edit{width:78px}
   .t-item .name{overflow-wrap:anywhere}
 }
+
+/* --- Gemini round: kartu mobile, filter kategori, bayar nonaktif --- */
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.nowrap-cell,.tape-total,.freq-price{white-space:nowrap}
+.tape-row>div{min-width:0}
+.freq-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chip.small{padding:6px 13px;font-size:13px}
+.freq-card{min-width:0}
+.freq-card strong{overflow-wrap:anywhere}
+.sticky-info small{display:block;color:var(--secondary);font-size:12px;font-weight:600}
+.report-table tfoot td{border-top:2px solid var(--hairline);background:var(--canvas)}
+@media(max-width:760px){
+  /* Menu favorit selalu 2 kolom di HP, apa pun filternya. */
+  .frequent{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .freq-card{padding:10px}
+  .freq-card strong{font-size:14px}
+  /* Laporan & Data jadi kartu: nominal, no. struk, telepon tidak terpotong
+     dan tidak perlu geser tabel ke samping. */
+  .panel{overflow:visible}
+  table.master-table,table.report-table{min-width:0;font-size:14px}
+  table.master-table thead,table.report-table thead{display:none}
+  table.master-table,table.master-table tbody,table.master-table tr,table.master-table td,
+  table.report-table,table.report-table tbody,table.report-table tfoot,table.report-table tr,table.report-table td{display:block;width:100%}
+  table.master-table tr,table.report-table tr{border:1px solid var(--hairline);border-radius:var(--r-lg);padding:8px 14px;margin:0 0 10px;background:var(--surface)}
+  table.report-table tfoot tr{background:var(--canvas)}
+  table.master-table td,table.report-table td{display:flex;justify-content:space-between;align-items:center;gap:14px;height:auto;padding:7px 0;border-bottom:1px dashed var(--hairline);text-align:right;min-width:0}
+  table.master-table td:last-child,table.report-table td:last-child{border-bottom:0}
+  table.master-table td::before,table.report-table td::before{content:attr(data-label);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--secondary);text-align:left;flex:0 0 auto}
+  table.master-table td[data-label="Nama"]{flex-wrap:wrap;text-align:left}
+  table.master-table td[data-label="Nama"]::before{flex:1 0 100%}
+  table.master-table td[data-label="Nama"] .inline-edit{flex:1;min-width:0;width:auto}
+  table.report-table td[data-label=""]{justify-content:flex-end}
+  table.report-table td[data-label=""]::before{content:""}
+  table.master-table td[data-label=""]{display:none}
+}

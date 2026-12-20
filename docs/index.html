@@ -65,6 +65,7 @@
         <button class="btn" data-go="report">Laporan bulan ini</button>
       </div>
       <h2 class="section-title">Transaksi terakhir</h2>
+      <p class="hint" id="dash-tape-sub"></p>
       <div id="dash-tape" class="tape" aria-live="polite"></div>
     </section>
 
@@ -152,6 +153,12 @@
           </div>
           <p class="field-error" id="item-error" role="alert" hidden></p>
           <h2 class="section-title">Menu favorit</h2>
+          <div class="freq-filter" role="tablist" aria-label="Filter kategori menu">
+            <button type="button" class="chip small on" data-freq-cat="Semua" role="tab" aria-selected="true">Semua</button>
+            <button type="button" class="chip small" data-freq-cat="Minuman" role="tab" aria-selected="false">Minuman</button>
+            <button type="button" class="chip small" data-freq-cat="Bakery" role="tab" aria-selected="false">Bakery</button>
+            <button type="button" class="chip small" data-freq-cat="Makanan Ringan" role="tab" aria-selected="false">Makanan Ringan</button>
+          </div>
           <div id="frequent" class="frequent"></div>
         </div>
       </div>
@@ -177,11 +184,11 @@
         </div>
         <label class="cash">Uang dari pelanggan<input id="cash-in" type="number" min="0" step="1000" placeholder="Isi kalau bayar tunai"></label>
         <p class="hint" id="change-hint"></p>
-        <button id="pay-btn" class="btn primary pay-big">Bayar<span class="kbd-hint"> · <kbd>F8</kbd></span></button>
+        <button id="pay-btn" class="btn primary pay-big" disabled>Bayar<span class="kbd-hint"> · <kbd>F8</kbd></span></button>
         <p class="hint center">Nomor struk dibuat setelah pembayaran selesai.</p>
         <div id="receipt" class="receipt" hidden></div>
       </aside>
-      <div class="sticky-pay"><strong class="num" id="sticky-total">Rp0</strong><button class="btn primary" id="sticky-pay-btn">Bayar<span class="kbd-hint"> · F8</span></button></div>
+      <div class="sticky-pay"><div class="sticky-info"><small id="sticky-count">Belum ada menu</small><strong class="num" id="sticky-total">Rp0</strong></div><button class="btn primary" id="sticky-pay-btn" disabled>Bayar<span class="kbd-hint"> · F8</span></button></div>
     </section>
 
     <!-- REPORT -->

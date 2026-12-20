@@ -118,3 +118,52 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   // teks dashboard tidak menyebut F2 di mobile
   assert.ok(app.includes('window.matchMedia("(max-width:1023px)")'));
 });
+
+test("WIB konsisten, seed tidak future, pelanggan cocok, total cocok", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  // satu sumber timezone WIB untuk Beranda/Laporan/grafik/tabel/ekspor
+  assert.ok(app.includes('const TZ="Asia/Jakarta"'));
+  assert.ok(app.includes("function wibKey(d)"));
+  assert.ok(app.includes("wibKey(x.date)===t"));            // Beranda hari ini
+  assert.ok(app.includes("const d=wibKey(x.date);return d>=from&&d<=to")); // Laporan
+  assert.ok(app.includes("byDay[d]"));                       // grafik per hari WIB
+  assert.ok(app.includes("fmtDateTime(x.date)} WIB"));      // tabel
+  assert.ok(!app.includes("x.date.slice(0,10)"));            // tidak ada tanggal UTC lagi
+  assert.ok(!app.includes("toISOString().slice(0,10)") || app.includes("addDaysKey"));
+  // seed tidak dari masa depan + pelanggan seed lengkap (Budi & Maya ada di Data)
+  assert.ok(app.includes("if(d>now)d=new Date(now.getTime()"));
+  for(const n of ["Ibu Rina","Pak Dedi","Sari","Budi","Maya"]) assert.ok(app.includes(`name:"${n}"`), n);
+  assert.ok(app.includes("customers:SEED_CUSTOMERS.map"));
+  // total = item - diskon member, footer laporan = total ringkasan
+  assert.ok(app.includes("total:subtotal-discount"));
+  assert.ok(app.includes("x.total=x.subtotal-x.discount"));
+  assert.ok(app.includes("Total lunas (${lunas.length} pesanan)"));
+  assert.ok(html.includes('id="dash-tape-sub"'));
+});
+
+test("mobile kartu, filter kategori 2 kolom, bayar nonaktif total 0", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // kartu mobile dengan label, nominal/invoice/telepon nowrap
+  assert.ok(css.includes("table.master-table,table.report-table{min-width:0"));
+  assert.ok(css.includes("content:attr(data-label)"));
+  assert.ok(css.includes(".nowrap-cell,.tape-total,.freq-price{white-space:nowrap}"));
+  assert.ok(app.includes('data-label="No. struk"'));
+  assert.ok(app.includes('data-label="${kind==="customer"?"Nomor HP":"Kode"}"'));
+  // menu favorit 2 kolom + filter kategori
+  assert.ok(css.includes(".frequent{grid-template-columns:repeat(2,minmax(0,1fr))}"));
+  for(const cat of ["Semua","Minuman","Bakery","Makanan Ringan"])
+    assert.ok(html.includes(`data-freq-cat="${cat}"`), cat);
+  assert.ok(app.includes("S.products.filter(p=>p.type===freqCat)"));
+  // chip filter tidak ditimpa handler chip preset Laporan
+  assert.ok(app.includes('$$(".chip[data-preset]")'));
+  // Bayar nonaktif saat total Rp0, sticky menampilkan jumlah menu + total
+  assert.ok(html.includes('id="pay-btn" class="btn primary pay-big" disabled'));
+  assert.ok(html.includes('id="sticky-pay-btn" disabled'));
+  assert.ok(html.includes('id="sticky-count"'));
+  assert.ok(app.includes('$("#pay-btn").disabled=total<=0;'));
+  assert.ok(app.includes('$("#sticky-pay-btn").disabled=total<=0;'));
+  assert.ok(app.includes("`${itemCount} menu`"));
+});
