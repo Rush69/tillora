@@ -594,8 +594,9 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, inv
   // Alasan batal wajib bertanda * + chip cepat yang mengisi input
   assert.ok(html.includes('Alasan batal <span class="required" aria-hidden="true">*</span>'));
   assert.ok(html.includes('id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off" required aria-required="true"'));
-  for(const reason of ["Salah input","Pelanggan batal","Uji coba"])
+  for(const reason of ["Salah input","Pelanggan batal"])
     assert.ok(html.includes(`data-void-reason="${reason}"`));
+  assert.ok(!html.includes('data-void-reason="Uji coba"'));
   assert.ok(app.includes('$("#void-reason").value=b.dataset.voidReason;'));
   assert.ok(app.includes('b.setAttribute("aria-pressed",on)'));
   // tombol popup 50:50
