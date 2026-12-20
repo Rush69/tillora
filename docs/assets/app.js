@@ -1,6 +1,7 @@
 "use strict";
 /* Tillora — demo lokal. Ganti layer `store` dengan API PHP/MySQL/PostgreSQL (lihat README). */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const cafeImage=p=>(window.CAFE_IMAGES&&window.CAFE_IMAGES[p.code])||p.image;
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const today=()=>new Date();
 const iso=d=>d.toISOString().slice(0,10);
@@ -18,11 +19,11 @@ function seed(){
       {id:"CUST-0043",name:"Pak Dedi",code:"0813-0000-0043",type:"Umum",email:"",address:"",note:""},
       {id:"CUST-0044",name:"Sari",code:"0815-0000-0044",type:"Member",email:"",address:"",note:""}],
     products:[
-      {id:"BRV-001",name:"Kopi Susu Gula Aren",code:"BRV-001",type:"Minuman",price:18000,stock:24},
-      {id:"BRV-014",name:"Croissant Mentega",code:"BRV-014",type:"Bakery",price:22000,stock:4},
-      {id:"MNM-600",name:"Air Mineral 600ml",code:"MNM-600",type:"Minuman",price:6000,stock:60},
-      {id:"GRS-101",name:"Beras Organik 1kg",code:"GRS-101",type:"Sembako",price:32000,stock:8},
-      {id:"BRV-021",name:"Cinnamon Roll",code:"BRV-021",type:"Bakery",price:24000,stock:3}],
+      {id:"BRV-001",name:"Kopi Susu Gula Aren",code:"BRV-001",image:"assets/items/kopi-susu.jpg",type:"Minuman",price:18000,stock:24},
+      {id:"BRV-014",name:"Croissant Mentega",code:"BRV-014",image:"assets/items/croissant.jpg",type:"Bakery",price:22000,stock:4},
+      {id:"BRV-032",name:"Matcha Latte",code:"BRV-032",image:"assets/items/matcha-latte.jpg",type:"Minuman",price:25000,stock:12},
+      {id:"BRV-021",name:"Cinnamon Roll",code:"BRV-021",image:"assets/items/cinnamon-roll.jpg",type:"Bakery",price:24000,stock:3},
+      {id:"MNM-600",name:"Air Mineral 600ml",code:"MNM-600",image:"assets/items/air-mineral.jpg",type:"Minuman",price:6000,stock:60}],
     transactions:tx,
     draft:{customer:null,items:[],method:"QRIS",savedAt:null},
     seq:4114, user:null
@@ -30,6 +31,18 @@ function seed(){
 }
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||seed();}catch{S=seed();}
+/* Demo cafe: bersihkan item non-cafe dari data lokal lama. */
+if(Array.isArray(S.products)){
+  S.products=S.products.filter(p=>p.code!=="GRS-101"&&p.type!=="Sembako");
+  if(!S.products.some(p=>p.code==="BRV-032"))
+    S.products.push({id:"BRV-032",name:"Matcha Latte",code:"BRV-032",image:"assets/items/matcha-latte.jpg",type:"Minuman",price:25000,stock:12});
+  const cafeImages={"BRV-001":"assets/items/kopi-susu.jpg","BRV-014":"assets/items/croissant.jpg","BRV-032":"assets/items/matcha-latte.jpg","BRV-021":"assets/items/cinnamon-roll.jpg","MNM-600":"assets/items/air-mineral.jpg"};
+  S.products.forEach(p=>{if(cafeImages[p.code])p.image=cafeImages[p.code];});
+  const cafeOrder=["BRV-001","BRV-014","BRV-032","BRV-021","MNM-600"];
+  S.products.sort((a,b)=>(cafeOrder.indexOf(a.code)+1||99)-(cafeOrder.indexOf(b.code)+1||99));
+}
+if(S.draft&&Array.isArray(S.draft.items))
+  S.draft.items=S.draft.items.filter(i=>i.code!=="GRS-101");
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 save();
 
@@ -127,7 +140,7 @@ function renderMaster(){
   const q=($("#master-search").value||"").toLowerCase();
   const cust=S.customers.filter(c=>(c.name+c.code).toLowerCase().includes(q));
   const prod=S.products.filter(p=>(p.name+p.code).toLowerCase().includes(q));
-  const row=(x,kind)=>`<tr><td><input class="inline-edit" value="${x.name.replace(/"/g,"&quot;")}" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}"></td>
+  const row=(x,kind)=>`<tr><td>${kind==="product"&&cafeImage(x)?`<img class="master-thumb" src="${cafeImage(x)}" alt="" loading="lazy" onerror="this.remove()">`:""}<input class="inline-edit" value="${x.name.replace(/"/g,"&quot;")}" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}"></td>
     <td class="mono">${x.code}</td><td>${x.type}</td><td class="num">${kind==="product"?rp(x.price):"—"}</td></tr>`;
   $("#master-list").innerHTML=`
     <h3>Pelanggan (${cust.length})</h3>
@@ -201,6 +214,7 @@ $("#cash-in").oninput=updateChange;
 $$(".pay").forEach(b=>b.onclick=()=>{S.draft.method=b.dataset.pay;autosave();renderTicket();});
 function renderFrequent(){
   $("#frequent").innerHTML=S.products.slice(0,4).map(p=>`<button class="freq-card" data-freq="${p.code}">
+    ${cafeImage(p)?`<img class="freq-img" src="${cafeImage(p)}" alt="" loading="lazy" onerror="this.remove()">`:""}
     <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small>${p.code}</small><span class="num">${rp(p.price)}</span></button>`).join("");
   $$("[data-freq]").forEach(b=>b.onclick=()=>addItem(S.products.find(p=>p.code===b.dataset.freq)));
 }

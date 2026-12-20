@@ -7,6 +7,8 @@ const parseTx = require("../api/ai/parse-transaction");
 const parseMaster = require("../api/ai/parse-master");
 const insight = require("../api/ai/insight");
 const localParser = require("../public/assets/local-parser");
+const fs = require("node:fs");
+const path = require("node:path");
 
 function mockRes(){
   return { statusCode:0, headers:{}, body:"",
@@ -48,4 +50,10 @@ test("parser browser static fallback sama hasil", ()=>{
   assert.equal(d.items.length,2); assert.equal(d.customer.name,"Ibu Rina");
   assert.equal(localParser.parseMaster("pelanggan Ibu Rina 081234567890 member").kind,"customer");
   assert.ok(localParser.localInsight({transactions:[],products:[]}).insights.length>=1);
+});
+test("seed demo cafe konsisten tanpa sembako", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  for(const name of ["Kopi Susu Gula Aren","Croissant Mentega","Matcha Latte","Cinnamon Roll","Air Mineral 600ml"])
+    assert.ok(app.includes(name), name);
+  assert.ok(!app.includes("Beras Organik"));
 });
