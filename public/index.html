@@ -56,7 +56,7 @@
       <form id="dash-command" class="command" autocomplete="off">
         <label class="sr" for="dash-input">Cari menu cepat</label>
         <span aria-hidden="true">⌕</span>
-        <input id="dash-input" placeholder="Cari menu buat pesanan, atau ketik + buat tambah data">
+        <input id="dash-input" placeholder="Cari menu…">
         <kbd>Enter</kbd>
       </form>
       <div class="quick">
@@ -76,7 +76,7 @@
       <p class="muted">Isi yang penting dulu. Sisanya bisa ditambah kalau perlu.</p>
       <form id="ai-master-form" class="panel ai-panel">
         <div class="ai-head"><strong>✦ Tulis saja, AI bantu isi</strong><span class="ai-meta" id="ai-master-meta">tulis bebas, cek lagi, baru simpan</span></div>
-        <div class="ai-row"><input id="ai-master-input" placeholder="Contoh: menu Kopi Susu harga 18000 minuman" autocomplete="off">
+        <div class="ai-row"><input id="ai-master-input" placeholder="Kopi Susu 18000" autocomplete="off">
         <button class="btn primary" type="submit">Bantu isi</button></div>
       </form>
       <div class="master-grid">
@@ -84,13 +84,14 @@
           <h2>Tambah pelanggan / menu</h2>
           <label>Mau tambah apa?
             <select id="m-type"><option value="customer">Pelanggan</option><option value="product">Menu</option></select></label>
-          <label>Nama *<input id="m-name" required placeholder="Contoh: Ibu Rina / Kopi Susu"></label>
+          <label>Nama *<input id="m-name" required placeholder="Ibu Rina / Kopi Susu"></label>
           <label><span id="m-code-label">Nomor HP</span><input id="m-code" placeholder="Contoh: 0812…"></label>
           <div class="field"><span id="m-cat-label">Jenis pelanggan</span>
             <input type="hidden" id="m-cat" value="Umum">
             <div class="segmented" id="m-cat-seg" role="radiogroup" aria-labelledby="m-cat-label"></div>
           </div>
           <label id="m-price-wrap" hidden>Harga (Rp)<input id="m-price" type="number" min="0" step="500" placeholder="18000"></label>
+          <label id="m-stock-wrap" hidden>Stok<input id="m-stock" type="number" min="0" step="1" placeholder="20"></label>
           <div class="field" id="m-photo-wrap" hidden><span>Foto menu</span>
             <div class="photo-row">
               <img id="m-photo-preview" class="photo-preview" alt="Foto menu yang dipilih" hidden>
@@ -112,7 +113,7 @@
         </form>
         <div class="panel">
           <div class="panel-head"><h2>Pelanggan & menu</h2>
-            <input id="master-search" type="search" placeholder="Cari nama atau kode…" aria-label="Cari pelanggan atau menu"></div>
+            <input id="master-search" type="search" placeholder="Cari nama/kode…" aria-label="Cari pelanggan atau menu"></div>
           <div id="master-list"></div>
         </div>
       </div>
@@ -148,7 +149,7 @@
         <div class="panel">
           <label for="item-input">Tambah menu <span class="hint">Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi.</span></label>
           <div class="combo">
-            <input id="item-input" autocomplete="off" placeholder="Ketik nama menu, lalu pilih dari daftar" aria-expanded="false" role="combobox" aria-controls="item-list">
+            <input id="item-input" autocomplete="off" placeholder="Cari nama menu…" aria-expanded="false" role="combobox" aria-controls="item-list">
             <div id="item-list" class="combo-list" role="listbox" hidden></div>
           </div>
           <p class="field-error" id="item-error" role="alert" hidden></p>
@@ -165,7 +166,7 @@
 
       <aside class="ticket" id="ticket" aria-label="Pesanan saat ini">
         <div class="ticket-head">
-          <div><strong>Pesanan saat ini</strong><small class="mono" id="draft-meta">BELUM DIBAYAR</small></div>
+          <div><strong>Pesanan saat ini</strong><small class="mono" id="draft-meta">Belum tersimpan</small></div>
           <span class="badge amber" id="draft-badge">● Belum dibayar</span>
         </div>
         <p class="ticket-cust" id="ticket-cust">Pelanggan umum</p>
@@ -174,7 +175,7 @@
         <div class="dashed" aria-hidden="true"></div>
         <dl class="totals">
           <div><dt>Jumlah sebelum diskon</dt><dd class="num" id="t-subtotal">Rp0</dd></div>
-          <div><dt>Diskon member 5%</dt><dd class="num" id="t-discount">−Rp0</dd></div>
+          <div id="t-discount-row" hidden><dt>Diskon member 5%</dt><dd class="num" id="t-discount">−Rp0</dd></div>
         </dl>
         <div class="grand"><span>Total bayar</span><strong class="num rolling" id="t-total">Rp0</strong></div>
         <div class="pay-methods" role="radiogroup" aria-label="Metode bayar">
@@ -182,8 +183,8 @@
           <button role="radio" aria-checked="false" data-pay="Tunai" class="pay">Tunai</button>
           <button role="radio" aria-checked="false" data-pay="Transfer" class="pay">Transfer</button>
         </div>
-        <label class="cash">Uang dari pelanggan<input id="cash-in" type="number" min="0" step="1000" placeholder="Isi kalau bayar tunai"></label>
-        <p class="hint" id="change-hint"></p>
+        <label class="cash" id="cash-wrap" hidden>Uang dari pelanggan<input id="cash-in" type="number" min="0" step="1000" placeholder="Isi kalau bayar tunai"></label>
+        <p class="hint" id="change-hint" hidden></p>
         <button id="pay-btn" class="btn primary pay-big" disabled>Bayar<span class="kbd-hint"> · <kbd>F8</kbd></span></button>
         <p class="hint center">Nomor struk dibuat setelah pembayaran selesai.</p>
         <div id="receipt" class="receipt" hidden></div>
@@ -226,7 +227,7 @@
 <!-- COMMAND PALETTE -->
 <div id="palette" class="palette" hidden role="dialog" aria-modal="true" aria-label="Cari menu cepat">
   <div class="palette-card">
-    <input id="palette-input" placeholder="Mau ke mana? Pesanan, data, laporan, bayar…" aria-label="Cari menu">
+    <input id="palette-input" placeholder="Cari menu…" aria-label="Cari menu">
     <ul id="palette-list"></ul>
   </div>
 </div>

@@ -268,3 +268,19 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
   table.report-table td[data-label=""]::before{content:""}
   table.master-table td[data-label=""]{display:none}
 }
+
+/* --- Gemini ronde 2: target besar, nama wrap, kartu Data ringkas --- */
+.freq-card{cursor:pointer}
+.freq-card .plus{width:40px;height:40px;border-radius:10px;font-size:22px;font-weight:700}
+.freq-card:active{transform:scale(.98)}
+textarea.inline-edit{font:inherit;width:100%;border:0;padding:4px 6px;background:transparent;resize:none;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35}
+textarea.inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid var(--hairline)}
+.stock-edit{width:76px;text-align:right;padding:5px 8px}
+@media(max-width:760px){
+  /* kartu Data lebih ringkas: padding rapat, thumb kecil */
+  table.master-table tr{padding:4px 12px;margin-bottom:8px}
+  table.master-table td{padding:5px 0}
+  table.master-table .master-thumb,table.master-table .master-thumb-empty{width:36px;height:36px}
+  table.master-table td[data-label="Nama"] .name-edit{flex:1;min-width:0}
+  #master-list h3{margin:14px 0 8px;font-size:15px}
+}

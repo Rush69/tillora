@@ -116,7 +116,7 @@ if(Array.isArray(S.products)){
   S.products=S.products.filter(p=>p.code!=="GRS-101"&&p.type!=="Sembako");
   for(const m of MENU){
     const old=S.products.find(p=>p.code===m.code);
-    if(old){if(!(old.image&&old.image.startsWith("data:")))old.image=m.image;old.type=m.type;}
+    if(old){if(!(old.image&&old.image.startsWith("data:")))old.image=m.image;old.type=m.type;if(old.stock==null)old.stock=m.stock;}
     else S.products.push({...m});
   }
   const order=MENU.map(m=>m.code);
@@ -241,6 +241,7 @@ function renderCatSeg(){
 $("#m-type").onchange=e=>{
   const prod=e.target.value==="product";
   $("#m-price-wrap").hidden=!prod;
+  $("#m-stock-wrap").hidden=!prod;
   $("#m-photo-wrap").hidden=!prod;
   $("#m-code-label").textContent=prod?"Kode produk":"Nomor HP";
   renderCatSeg();
@@ -269,7 +270,7 @@ $("#master-form").onsubmit=e=>{
   const rec={id:code||(type==="customer"?"CUST-":"SKU-")+Math.floor(1000+Math.random()*9000),
     name,code:code||"—",type:$("#m-cat").value.trim()||"Umum",
     email:$("#m-email").value,address:$("#m-address").value,note:$("#m-note").value};
-  if(type==="product"){rec.price=+$("#m-price").value||0;if(pendingPhoto)rec.image=pendingPhoto;}
+  if(type==="product"){rec.price=+$("#m-price").value||0;rec.stock=Math.max(0,+$("#m-stock").value||0);if(pendingPhoto)rec.image=pendingPhoto;}
   list.push(rec);const ok=save();e.target.reset();setPendingPhoto("");renderCatSeg();renderMaster();renderFrequent();
   if(!ok)toast("Penyimpanan browser sudah penuh. Kurangi foto yang tersimpan ya.");
   toast(`${name} sudah disimpan.`,()=>{const i=list.indexOf(rec);if(i>-1)list.splice(i,1);save();renderMaster();});
@@ -290,15 +291,19 @@ function renderMaster(){
   const q=($("#master-search").value||"").toLowerCase();
   const cust=S.customers.filter(c=>(c.name+c.code).toLowerCase().includes(q));
   const prod=S.products.filter(p=>(p.name+p.code).toLowerCase().includes(q));
-  const row=(x,kind)=>`<tr><td data-label="Nama">${kind==="product"?(cafeImage(x)?`<img class="master-thumb" src="${cafeImage(x)}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="master-thumb-empty">belum ada foto</span>'):""}<input class="inline-edit" value="${x.name.replace(/"/g,"&quot;")}" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}">${kind==="product"?`<button type="button" class="btn master-photo-btn" data-photo="${x.id}">Foto</button>`:""}</td>
-    <td class="mono nowrap-cell" data-label="${kind==="customer"?"Nomor HP":"Kode"}">${x.code}</td><td data-label="${kind==="customer"?"Jenis":"Jenis menu"}">${x.type}</td><td class="num nowrap-cell" data-label="${kind==="product"?"Harga":""}">${kind==="product"?rp(x.price):"—"}</td></tr>`;
+  const row=(x,kind)=>`<tr><td data-label="Nama">${kind==="product"?(cafeImage(x)?`<img class="master-thumb" src="${cafeImage(x)}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="master-thumb-empty">belum ada foto</span>'):""}<textarea class="inline-edit name-edit" rows="2" data-edit="${kind}:${x.id}" aria-label="Nama ${x.name}">${x.name}</textarea>${kind==="product"?`<button type="button" class="btn master-photo-btn" data-photo="${x.id}">Foto</button>`:""}</td>
+    <td class="mono nowrap-cell" data-label="${kind==="customer"?"Nomor HP":"Kode"}">${x.code}</td><td data-label="${kind==="customer"?"Jenis":"Jenis menu"}">${x.type}</td><td class="num nowrap-cell" data-label="${kind==="product"?"Harga":""}">${kind==="product"?rp(x.price):"—"}</td>${kind==="product"?`<td data-label="Stok"><input class="stock-edit num" type="number" min="0" step="1" value="${x.stock??0}" data-stock="${x.id}" aria-label="Stok ${x.name}"></td>`:""}</tr>`;
   $("#master-list").innerHTML=`
     <h3>Pelanggan (${cust.length})</h3>
     ${cust.length?`<table class="master-table"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Jenis</th><th></th></tr></thead><tbody>${cust.map(c=>row(c,"customer")).join("")}</tbody></table>`:'<div class="empty">Pelanggan tidak ditemukan.</div>'}
     <h3>Menu (${prod.length})</h3>
-    ${prod.length?`<table class="master-table"><thead><tr><th>Nama</th><th>Kode</th><th>Jenis menu</th><th>Harga</th></tr></thead><tbody>${prod.map(p=>row(p,"product")).join("")}</tbody></table>`:'<div class="empty">Menu tidak ditemukan.</div>'}
-    <p class="hint">Nama bisa langsung diubah di tabel. Tekan Foto kalau mau mengganti foto menu.</p>`;
+    ${prod.length?`<table class="master-table"><thead><tr><th>Nama</th><th>Kode</th><th>Jenis menu</th><th>Harga</th><th>Stok</th></tr></thead><tbody>${prod.map(p=>row(p,"product")).join("")}</tbody></table>`:'<div class="empty">Menu tidak ditemukan.</div>'}
+    <p class="hint">Nama dan stok bisa langsung diubah. Tekan Foto untuk ganti foto menu.</p>`;
   $$("[data-photo]").forEach(b=>b.onclick=()=>{editingPhotoId=b.dataset.photo;$("#master-photo-file").click();});
+  $$("[data-stock]").forEach(inp=>inp.onchange=()=>{
+    const rec=S.products.find(x=>x.id===inp.dataset.stock);
+    if(rec){rec.stock=Math.max(0,Math.floor(+inp.value||0));inp.value=rec.stock;save();renderFrequent();toast(`Stok ${rec.name} sekarang ${rec.stock}.`);}
+  });
   $$("[data-edit]").forEach(inp=>inp.onchange=()=>{
     const[kind,id]=inp.dataset.edit.split(":");
     const list=kind==="customer"?S.customers:S.products;
@@ -314,7 +319,7 @@ function totals(){
 }
 function autosave(){
   S.draft.savedAt=new Date().toISOString();save();
-  $("#draft-meta").textContent="Belum dibayar · tersimpan "+fmtTime(new Date())+" WIB";
+  $("#draft-meta").textContent="Tersimpan "+fmtTime(new Date())+" WIB";
 }
 function addItem(p){
   const ex=S.draft.items.find(i=>i.code===p.code&&i.price===p.price);
@@ -346,6 +351,7 @@ function renderTicket(feedCode){
   const{sub,disc,total}=totals();
   $("#t-subtotal").textContent=rp(sub);
   $("#t-discount").textContent="−"+rp(disc);
+  $("#t-discount-row").hidden=disc<=0;
   const tt=$("#t-total");tt.textContent=rp(total);
   tt.classList.remove("bump");void tt.offsetWidth;tt.classList.add("bump");
   $("#sticky-total").textContent=rp(total);
@@ -357,6 +363,9 @@ function renderTicket(feedCode){
   $("#ticket-cust").textContent=S.draft.customer
     ?`${S.draft.customer.name} · ${S.draft.customer.id} · ${S.draft.customer.type}`:"Pelanggan umum";
   $$(".pay").forEach(b=>{const on=b.dataset.pay===S.draft.method;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});
+  const tunai=S.draft.method==="Tunai";
+  $("#cash-wrap").hidden=!tunai;$("#change-hint").hidden=!tunai;
+  if(!tunai)$("#cash-in").value="";
   updateChange();
   box.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{S.draft.items[+b.dataset.inc].qty++;autosave();renderTicket();});
   box.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const i=S.draft.items[+b.dataset.dec];i.qty=Math.max(1,i.qty-1);autosave();renderTicket();});
@@ -385,9 +394,9 @@ function renderFrequent(){
   const list=freqCat==="Semua"
     ?FREQUENT.map(c=>S.products.find(p=>p.code===c)).filter(Boolean)
     :S.products.filter(p=>p.type===freqCat);
-  $("#frequent").innerHTML=(list.length?list.map(p=>`<button class="freq-card" data-freq="${p.code}">
+  $("#frequent").innerHTML=(list.length?list.map(p=>`<button class="freq-card" data-freq="${p.code}" aria-label="Tambah ${p.name}, stok ${p.stock??0}">
     ${cafeImage(p)?`<img class="freq-img" src="${cafeImage(p)}" alt="" loading="lazy" onerror="this.remove()">`:""}
-    <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small>${p.code}</small><span class="num freq-price">${rp(p.price)}</span></button>`).join("")
+    <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small>${p.code} · Stok ${p.stock??0}</small><span class="num freq-price">${rp(p.price)}</span></button>`).join("")
     :'<div class="empty">Belum ada menu di kategori ini.</div>');
   $$("[data-freq]").forEach(b=>b.onclick=()=>addItem(S.products.find(p=>p.code===b.dataset.freq)));
 }
@@ -458,6 +467,7 @@ function pay(){
   const tx={id,date:new Date().toISOString(),customer:S.draft.customer?S.draft.customer.name:"Pelanggan umum",
     method:S.draft.method,items:JSON.parse(JSON.stringify(S.draft.items)),subtotal:sub,discount:disc,total,status:"lunas",user:S.user||"kasir"};
   S.transactions.push(tx);
+  for(const i of tx.items){const p=S.products.find(x=>x.code===i.code);if(p)p.stock=Math.max(0,(p.stock??0)-i.qty);}
   const receipt=$("#receipt");
   receipt.hidden=false;receipt.classList.remove("tear");void receipt.offsetWidth;receipt.classList.add("tear");
   receipt.textContent=`LUNAS · ${id}\n${fmtDateTime(tx.date)} WIB · ${tx.method} · ${tx.user}\n`
@@ -523,6 +533,8 @@ function renderReport(){
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td><td data-label="Status"></td><td data-label=""></td></tr></tfoot></table>`
     :'<div class="empty">Belum ada penjualan. Coba waktu lain atau terima pesanan baru.</div>';
   $$("[data-void]").forEach(b=>b.onclick=()=>{
+    const target=S.transactions.find(x=>x.id===b.dataset.void);
+    if(!confirm(`Batalkan pesanan ${target.id} senilai ${rp(target.total)}?`))return;
     const reason=prompt("Kenapa pesanan ini dibatalkan? Tulis alasannya ya:");
     if(!reason)return;
     const tx=S.transactions.find(x=>x.id===b.dataset.void);
@@ -542,19 +554,24 @@ $("#export-csv").onclick=()=>{
 };
 
 /* ---------- command palette + shortcut ---------- */
+const isMobile=()=>window.matchMedia("(max-width:1023px)").matches;
 const commands=[
-  {label:"Pesanan baru (F2)",run:()=>go("transaksi")},
+  {label:"Pesanan baru",shortcut:"F2",run:()=>go("transaksi")},
   {label:"Tambah pelanggan / menu",run:()=>{go("master");$("#m-name").focus();}},
   {label:"Laporan bulan ini",run:()=>go("report")},
-  {label:"Bayar pesanan (F8)",run:()=>{go("transaksi");pay();}},
+  {label:"Bayar pesanan",shortcut:"F8",run:()=>{go("transaksi");pay();}},
   {label:"Beranda",run:()=>go("dashboard")}];
+function visibleCommands(){
+  /* Bayar tidak ditawarkan kalau keranjang kosong atau lagi di Laporan. */
+  return commands.filter(c=>c.label!=="Bayar pesanan"||(S.draft.items.length>0&&$("#view-report").hidden));
+}
 function openPalette(){
   $("#palette").hidden=false;$("#palette-input").value="";renderPalette("");$("#palette-input").focus();
 }
 function closePalette(){$("#palette").hidden=true;}
 function renderPalette(q){
-  const list=commands.filter(c=>c.label.toLowerCase().includes(q.toLowerCase()));
-  $("#palette-list").innerHTML=list.map((c,i)=>`<li><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}">${c.label}</button></li>`).join("")
+  const list=visibleCommands().filter(c=>c.label.toLowerCase().includes(q.toLowerCase()));
+  $("#palette-list").innerHTML=list.map((c,i)=>`<li><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}">${c.label}${c.shortcut&&!isMobile()?` (${c.shortcut})`:""}</button></li>`).join("")
     ||'<li class="empty">Menu tidak ditemukan.</li>';
   $$("#palette-list [data-cmd]").forEach(b=>b.onclick=()=>{closePalette();commands[+b.dataset.cmd].run();});
 }

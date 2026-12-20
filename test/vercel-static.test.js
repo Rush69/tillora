@@ -167,3 +167,39 @@ test("mobile kartu, filter kategori 2 kolom, bayar nonaktif total 0", ()=>{
   assert.ok(app.includes('$("#sticky-pay-btn").disabled=total<=0;'));
   assert.ok(app.includes("`${itemCount} menu`"));
 });
+
+test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringkas", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // placeholder pendek Beranda/Data/modal cari
+  for(const p of ['placeholder="Cari menu…"','placeholder="Kopi Susu 18000"',
+    'placeholder="Ibu Rina / Kopi Susu"','placeholder="Cari nama/kode…"','placeholder="Cari nama menu…"'])
+    assert.ok(html.includes(p), p);
+  assert.ok(!html.includes("Mau ke mana?"));
+  // palette: shortcut sembunyi mobile, Bayar sembunyi cart kosong / di Laporan
+  assert.ok(app.includes("c.shortcut&&!isMobile()"));
+  assert.ok(app.includes('S.draft.items.length>0&&$("#view-report").hidden'));
+  // nama menu Data wrap (textarea), kartu ringkas
+  assert.ok(app.includes('<textarea class="inline-edit name-edit" rows="2"'));
+  assert.ok(css.includes("white-space:pre-wrap"));
+  assert.ok(css.includes("table.master-table tr{padding:4px 12px"));
+  // stok tampil + edit + form + berkurang saat bayar
+  assert.ok(html.includes('id="m-stock"'));
+  assert.ok(app.includes('data-label="Stok"'));
+  assert.ok(app.includes("data-stock="));
+  assert.ok(app.includes("Stok ${p.stock??0}"));
+  assert.ok(app.includes("p.stock=Math.max(0,(p.stock??0)-i.qty)"));
+  // badge ganda hilang, diskon Rp0 sembunyi, uang tunai hanya Tunai
+  assert.ok(html.includes('id="draft-meta">Belum tersimpan<'));
+  assert.ok(!app.includes("Belum dibayar · tersimpan"));
+  assert.ok(html.includes('id="t-discount-row" hidden'));
+  assert.ok(app.includes('$("#t-discount-row").hidden=disc<=0;'));
+  assert.ok(html.includes('id="cash-wrap" hidden'));
+  assert.ok(app.includes('$("#cash-wrap").hidden=!tunai;$("#change-hint").hidden=!tunai;'));
+  // + target besar, kartu bisa ditap
+  assert.ok(css.includes(".freq-card .plus{width:40px;height:40px"));
+  // Batalkan: konfirmasi dulu, lalu alasan
+  assert.ok(app.includes("if(!confirm(`Batalkan pesanan ${target.id}"));
+  assert.ok(app.includes('prompt("Kenapa pesanan ini dibatalkan?'));
+});
