@@ -374,37 +374,78 @@ function hideReceipt(){
    Inline struk hilang saat pindah menu (perilaku lama), tapi struk terakhir
    dan struk di Laporan tetap bisa dibuka, dicetak, dibagikan. */
 let lastReceiptId=null, receiptModalId=null;
-function receiptText(tx){
+/* Struk Gemini 8.4: Tunai/Kembali selalu tampil untuk bayar tunai (data lama
+   tanpa nominal tunai dianggap pas), status LUNAS jelas, tanggal pakai tahun,
+   Kasir kapital, subtotal hanya kalau ada diskon, nominal rata kanan,
+   garis putus, header tidak dobel. */
+const fmtReceiptDate=d=>new Date(d).toLocaleString("id-ID",{timeZone:TZ,day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const escHtml=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function receiptData(tx){
   const sub=tx.subtotal??tx.items.reduce((a,i)=>a+i.qty*i.price,0);
   const disc=tx.discount||0;
-  return `Tillora\nStruk ${tx.id}\n${fmtDateTime(tx.date)} WIB · ${tx.method} · ${tx.user||"kasir"}\nPelanggan: ${tx.customer}\n`
-    +tx.items.map(i=>`${i.name} x${i.qty}  ${rp(i.qty*i.price)}${i.edited?"  (harga awal "+rp(i.masterPrice)+")":""}`).join("\n")
-    +`\nSubtotal ${rp(sub)}`
-    +(disc>0?`\nDiskon member 5% −${rp(disc)}`:"")
-    +`\nTOTAL ${rp(tx.total)}`
-    +(tx.cash?`\nTunai ${rp(tx.cash)} · Kembali ${rp(tx.change??Math.max(0,tx.cash-tx.total))}`:"")
-    +(tx.status==="void"?`\nDIBATALKAN${tx.voidReason?": "+tx.voidReason:""}`:"")
-    +`\nTerima kasih.`;
+  const tunai=tx.method==="Tunai";
+  const cash=tunai?(tx.cash>0?tx.cash:tx.total):0;
+  const change=tunai?Math.max(0,tx.change??(cash-tx.total)):0;
+  const kasirRaw=String(tx.user||"Kasir").trim()||"Kasir";
+  const kasir=kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
+  return{sub,disc,tunai,cash,change,kasir,status:tx.status==="void"?"DIBATALKAN":"LUNAS"};
+}
+function receiptText(tx){
+  const{sub,disc,tunai,cash,change,kasir,status}=receiptData(tx);
+  const W=36,rule="-".repeat(W);
+  const row=(label,amount)=>{
+    const a=String(amount);
+    return label.length+a.length+1>W?`${label}\n${a.padStart(W)}`:label+" ".repeat(W-label.length-a.length)+a;
+  };
+  return [
+    "Tillora",
+    `Struk ${tx.id} · ${status}`,
+    `${fmtReceiptDate(tx.date)} WIB · ${tx.method}`,
+    `Kasir: ${kasir}`,
+    `Pelanggan: ${tx.customer}`,
+    rule,
+    ...tx.items.flatMap(i=>[row(`${i.name} x${i.qty}`,rp(i.qty*i.price)),
+      ...(i.edited?[`  (harga awal ${rp(i.masterPrice)})`]:[])]),
+    rule,
+    ...(disc>0?[row("Subtotal",rp(sub)),row("Diskon member 5%","−"+rp(disc))]:[]),
+    row("TOTAL",rp(tx.total)),
+    ...(tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[]),
+    ...(tx.status==="void"&&tx.voidReason?[`Alasan batal: ${tx.voidReason}`]:[]),
+    rule,
+    "Terima kasih."
+  ].join("\n");
+}
+function receiptHTML(tx){
+  const{sub,disc,tunai,cash,change,kasir,status}=receiptData(tx);
+  const row=(label,amount,cls="")=>`<div class="receipt-row ${cls}"><span>${escHtml(label)}</span><span class="receipt-amount">${escHtml(amount)}</span></div>`;
+  return `<div class="receipt-head"><strong>Tillora</strong><span class="receipt-status ${tx.status==="void"?"void":"lunas"}">${status}</span></div>`
+    +`<div class="receipt-meta">${escHtml(tx.id)} · ${escHtml(fmtReceiptDate(tx.date))} WIB · ${escHtml(tx.method)}<br>Kasir: ${escHtml(kasir)} · Pelanggan: ${escHtml(tx.customer)}</div>`
+    +`<div class="receipt-rule" aria-hidden="true"></div>`
+    +tx.items.map(i=>row(`${i.name} x${i.qty}`,rp(i.qty*i.price))
+      +(i.edited?`<div class="receipt-note">(harga awal ${escHtml(rp(i.masterPrice))})</div>`:"")).join("")
+    +`<div class="receipt-rule" aria-hidden="true"></div>`
+    +(disc>0?row("Subtotal",rp(sub))+row("Diskon member 5%","−"+rp(disc)):"")
+    +row("TOTAL",rp(tx.total),"receipt-total")
+    +(tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")
+    +(tx.status==="void"&&tx.voidReason?`<div class="receipt-note">Alasan batal: ${escHtml(tx.voidReason)}</div>`:"")
+    +`<div class="receipt-rule" aria-hidden="true"></div>`
+    +`<div class="receipt-thanks">Terima kasih.</div>`;
 }
 function openReceipt(id){
   const tx=S.transactions.find(x=>x.id===id);if(!tx)return;
   receiptModalId=id;
-  $("#receipt-modal-title").textContent="Struk "+tx.id;
-  $("#receipt-modal-text").textContent=receiptText(tx);
-  $("#receipt-modal").hidden=false;$("#receipt-close").focus();
+  /* Judul modal cukup "Struk": nomor + Tillora ada di badan struk, tidak dobel. */
+  $("#receipt-modal-title").textContent="Struk";
+  $("#receipt-modal-text").innerHTML=receiptHTML(tx);
+  $("#receipt-modal").hidden=false;$("#receipt-x").focus();
 }
 function closeReceipt(){$("#receipt-modal").hidden=true;receiptModalId=null;}
 $("#receipt-close").onclick=closeReceipt;
+$("#receipt-x").onclick=closeReceipt;
 $("#receipt-modal").addEventListener("click",e=>{if(e.target.id==="receipt-modal")closeReceipt();});
 $("#receipt-last-btn").onclick=()=>{if(lastReceiptId)openReceipt(lastReceiptId);};
-$("#receipt-print").onclick=()=>{
-  const tx=S.transactions.find(x=>x.id===receiptModalId);if(!tx)return;
-  const w=window.open("","_blank","width=420,height=640");
-  if(!w){toast("Popup cetak diblokir browser. Izinkan popup, atau pakai Bagikan.");return;}
-  const esc=receiptText(tx).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-  w.document.write(`<!doctype html><title>Struk ${tx.id}</title><pre style="font:14px monospace;white-space:pre-wrap">${esc}</pre>`);
-  w.document.close();w.focus();w.print();
-};
+/* Cetak memakai print CSS: hanya badan struk yang tercetak. */
+$("#receipt-print").onclick=()=>{if(receiptModalId)window.print();};
 $("#receipt-share").onclick=async()=>{
   const tx=S.transactions.find(x=>x.id===receiptModalId);if(!tx)return;
   const text=receiptText(tx);
@@ -418,7 +459,7 @@ let insightRangeKey=null;
 function resetInsight(){
   const list=$("#ai-insight-list"),meta=$("#ai-insight-meta");
   if(list&&list.querySelector(".insight")){
-    list.innerHTML='<p class="hint">Data penjualan berubah. Tekan Lihat saran untuk saran terbaru pada periode ini.</p>';
+    list.innerHTML='<p class="hint">Data penjualan berubah. Tekan Lihat ringkasan untuk ringkasan terbaru pada periode ini.</p>';
     if(meta)meta.textContent="menu laris, stok, dan ide promo";
   }
 }
@@ -605,7 +646,7 @@ function pay(){
   for(const i of tx.items){const p=S.products.find(x=>x.code===i.code);if(p)p.stock=Math.max(0,(p.stock??0)-i.qty);}
   const receipt=$("#receipt");
   receipt.hidden=false;receipt.classList.remove("tear");void receipt.offsetWidth;receipt.classList.add("tear");
-  receipt.textContent="LUNAS · "+receiptText(tx);
+  receipt.innerHTML=receiptHTML(tx);
   lastReceiptId=id;$("#receipt-last-btn").hidden=false;
   $("#draft-badge").textContent="● Lunas";$("#draft-badge").className="badge green";
   S.draft={customer:null,items:[],method:S.draft.method,savedAt:null};

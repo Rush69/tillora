@@ -270,7 +270,7 @@ test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, u
   assert.ok(app.includes('badge stock-warn">Stok cuma ${prod.stock??0}'));
   assert.ok(app.includes("Kurangi dulu ya.`);return;"));
   // tunai kembalian di struk
-  assert.ok(app.includes("Tunai ${rp(tx.cash)} · Kembali ${rp(tx.change??Math.max(0,tx.cash-tx.total))}"));
+  assert.ok(app.includes('row("Tunai",rp(cash))')); assert.ok(app.includes('row("Kembali",rp(change))'));
   assert.ok(app.includes("Kembalian ${rp(cash-total)}"));
   // Batalkan popup: konfirmasi + alasan wajib, tanpa confirm/prompt bawaan
   assert.ok(html.includes('id="void-reason"'));
@@ -336,7 +336,7 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   // frasa AI/laporan: periode, bukan waktu
   assert.ok(html.includes("membaca penjualan pada periode ini."));
   assert.ok(app.includes("belum ada penjualan pada periode ini."));
-  assert.ok(ai.includes("Belum ada saran untuk periode ini."));
+  assert.ok(ai.includes("Belum ada ringkasan untuk periode ini."));
   assert.ok(!html.includes("di waktu ini") && !app.includes("di waktu ini"));
   // Pesanan: chip kategori 2x2 mobile, Makanan Ringan tidak orphan
   assert.ok(css.includes(".freq-filter{display:grid;grid-template-columns:1fr 1fr"));
@@ -382,15 +382,15 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(ai.includes("Math.min(wanted, stock)"));
   assert.ok(!ai.includes("ex.qty += it.qty"));
   // struk: subtotal + baris diskon + lihat lagi/cetak/bagikan
-  assert.ok(app.includes("Subtotal ${rp(sub)}"));
-  assert.ok(app.includes("Diskon member 5% −${rp(disc)}"));
+  assert.ok(app.includes('row("Subtotal",rp(sub))'));
+  assert.ok(app.includes('row("Diskon member 5%","−"+rp(disc))'));
   assert.ok(html.includes('id="receipt-last-btn"'));
   assert.ok(html.includes('id="receipt-modal"'));
   assert.ok(html.includes('id="receipt-print">Cetak</button>'));
   assert.ok(html.includes('id="receipt-share">Bagikan</button>'));
   assert.ok(app.includes("data-receipt="));
   assert.ok(app.includes("navigator.share"));
-  assert.ok(app.includes("w.print()"));
+  assert.ok(app.includes("window.print()"));
   // state AI bersih setelah bayar, form Data tidak hybrid
   assert.ok(app.includes('aiIn.value=""'));
   assert.ok(app.includes('aiMeta.textContent="ketik atau bicara, cek dulu sebelum bayar"'));
@@ -401,7 +401,7 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("Bayar belum bisa: "));
   assert.ok(css.includes(".change-hint{font-size:20px;font-weight:800"));
   assert.ok(app.includes("function resetInsight()"));
-  assert.ok(app.includes("Data penjualan berubah. Tekan Lihat saran"));
+  assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
   assert.ok(ai.includes("Parser lokal (fallback) · Nebius belum tersambung"));
   assert.ok(ai.includes("Parser lokal (fallback), Nebius belum tersambung"));
@@ -443,11 +443,11 @@ test("Gemini 9.1: Struk kiri hijau, Batalkan kanan merah jauh, grafik 31 hari le
   assert.ok(app.includes('class="report-action receipt-action" data-receipt='));
   assert.ok(app.includes('class="report-action void-action" data-void='));
   assert.ok(css.includes(".report-actions{display:flex;align-items:center;justify-content:space-between;gap:28px"));
-  assert.ok(css.includes(".report-action{flex:0 0 auto;min-width:96px;min-height:44px"));
-  assert.ok(css.includes(".report-action.receipt-action{margin-right:auto;background:var(--primary)"));
-  assert.ok(css.includes(".report-action.void-action{margin-left:auto;background:#FEF2F2"));
+  assert.ok(css.includes(".report-action{flex:0 0 auto;min-width:88px;min-height:40px"));
+  assert.ok(css.includes(".report-action.receipt-action{margin-right:auto;background:#EAF3ED"));
+  assert.ok(css.includes(".report-action.void-action{margin-left:auto;background:transparent"));
   assert.ok(css.includes("color:#B91C1C"));
-  assert.ok(css.includes(".report-action{flex:0 0 42%;min-width:104px;min-height:48px"));
+  assert.ok(css.includes(".report-action{flex:0 0 38%;min-width:96px;min-height:44px"));
   // grafik 25-31 hari: label tiap 5 hari + terakhir, tidak crowding
   assert.ok(app.includes("const sparseLabels=days.length>24;"));
   assert.ok(app.includes("const showLabel=!sparseLabels||i%5===0||i===days.length-1;"));
@@ -486,8 +486,84 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   // heading jujur parser lokal saat fallback, AI Nebius hanya saat live
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, parser lokal bantu isi'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, parser lokal bantu isi'));
-  assert.ok(html.includes('id="ai-insight-title">✦ Saran dari parser lokal'));
+  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(live)"));
   assert.ok(ai.includes("setAiHeadings(live)"));
   assert.ok(ai.includes("setAiHeadings(false)"));
+});
+
+
+test("Gemini 8.4 struk: tunai+kembali selalu, LUNAS, tahun, Kasir kapital, subtotal kondisional, nominal kanan, garis putus, header tunggal, Bagikan utama, tombol rata, print hanya struk", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // tunai lama tanpa nominal dianggap pas: Tunai + Kembali selalu tampil
+  assert.ok(app.includes('const cash=tunai?(tx.cash>0?tx.cash:tx.total):0;'));
+  assert.ok(app.includes('...(tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[])'));
+  assert.ok(app.includes('+(tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")'));
+  // status LUNAS/DIBATALKAN + tahun + Kasir kapital
+  assert.ok(app.includes('status:tx.status==="void"?"DIBATALKAN":"LUNAS"'));
+  assert.ok(app.includes('year:"numeric",hour:"2-digit"'));
+  assert.ok(app.includes("Kasir: ${kasir}"));
+  assert.ok(app.includes("kasirRaw.charAt(0).toUpperCase()"));
+  // subtotal hanya kalau ada diskon (teks + HTML)
+  assert.ok(app.includes('...(disc>0?[row("Subtotal",rp(sub))'));
+  assert.ok(app.includes('+(disc>0?row("Subtotal",rp(sub))'));
+  // nominal kanan: baris flex + amount rata kanan tabular; teks share dipad ke kanan
+  assert.ok(css.includes(".receipt-row{display:flex;align-items:baseline;justify-content:space-between"));
+  assert.ok(css.includes(".receipt-amount{margin-left:auto;text-align:right"));
+  assert.ok(app.includes("label+\" \".repeat(W-label.length-a.length)+a"));
+  // garis putus di HTML + teks
+  assert.ok(css.includes(".receipt-rule{border-top:1.5px dashed"));
+  assert.ok(app.includes('const W=36,rule="-".repeat(W);'));
+  assert.ok(app.includes('class="receipt-rule"'));
+  // header tidak dobel: judul modal cukup Struk, badan satu header Tillora
+  assert.ok(app.includes('$("#receipt-modal-title").textContent="Struk";'));
+  assert.ok(!app.includes('textContent="Struk "+tx.id'));
+  assert.ok(app.includes('receipt.innerHTML=receiptHTML(tx);'));
+  assert.ok(!app.includes('"LUNAS · "+receiptText(tx)'));
+  // Bagikan hijau utama, Tutup outline + tombol x
+  assert.ok(html.includes('<button type="button" class="btn primary" id="receipt-share">Bagikan</button>'));
+  assert.ok(html.includes('<button type="button" class="btn" id="receipt-close">Tutup</button>'));
+  assert.ok(html.includes('id="receipt-x" aria-label="Tutup struk">×</button>'));
+  assert.ok(app.includes('$("#receipt-x").onclick=closeReceipt;'));
+  // tombol mobile rata tiga kolom sama lebar
+  assert.ok(css.includes(".receipt-actions{display:grid;grid-template-columns:1fr 1fr 1fr"));
+  assert.ok(css.includes(".receipt-actions .btn{width:100%;min-height:48px"));
+  // print CSS hanya badan struk
+  assert.ok(css.includes("body>*:not(#receipt-modal){display:none!important}"));
+  assert.ok(css.includes(".receipt-title-row,.receipt-actions,.receipt-x{display:none!important}"));
+  assert.ok(css.includes(".receipt-text{background:#fff;border:0"));
+  assert.ok(app.includes('$("#receipt-print").onclick=()=>{if(receiptModalId)window.print();};'));
+});
+
+
+test("Gemini Laporan 9.0: Ringkasan otomatis + badge Mode lokal + ikon lampu/grafik, Struk/Batalkan ramping ringan jauh target aman", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // judul ringkasan, bukan Saran parser lokal; badge mode jujur
+  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis</strong>'));
+  assert.ok(!html.includes("Saran dari parser lokal"));
+  assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Mode lokal</span>'));
+  assert.ok(ai.includes('mode.textContent=live?"AI Nebius":"Mode lokal"'));
+  assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
+  assert.ok(css.includes(".mode-badge{"));
+  assert.ok(css.includes(".mode-badge.live{"));
+  // ikon lampu + batang grafik inline SVG
+  assert.ok(html.includes('class="ai-insight-icon"'));
+  assert.ok(html.includes('M9.5 13.5v-3M12 13.5V8M14.5 13.5v-4.5'));
+  assert.ok(css.includes(".ai-insight-icon{"));
+  // tombol + hint konsisten ringkasan
+  assert.ok(html.includes('id="ai-insight-btn" type="button">Lihat ringkasan</button>'));
+  assert.ok(html.includes("Tekan Lihat ringkasan untuk membaca penjualan"));
+  assert.ok(app.includes("Tekan Lihat ringkasan untuk ringkasan terbaru"));
+  // Struk/Batalkan ramping ringan: outline tint, bukan solid berat
+  assert.ok(css.includes(".report-action.receipt-action{margin-right:auto;background:#EAF3ED;border:1px solid #9DBEAA;color:var(--primary)}"));
+  assert.ok(css.includes(".report-action.void-action{margin-left:auto;background:transparent;border:1px solid #E7B4B4;color:#B91C1C}"));
+  assert.ok(!css.includes(".report-action.receipt-action{margin-right:auto;background:var(--primary)"));
+  // tetap jauh + target aman mobile 44px
+  assert.ok(css.includes("table.report-table td.report-actions{justify-content:space-between;gap:36px"));
+  assert.ok(css.includes(".report-action{flex:0 0 38%;min-width:96px;min-height:44px;padding:9px 12px}"));
 });

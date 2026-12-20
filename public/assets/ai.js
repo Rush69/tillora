@@ -38,10 +38,11 @@ async function aiPost(path, body){
   }
 }
 function setAiHeadings(live){
-  const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title");
+  const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode");
   if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, parser lokal bantu isi";
   if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, parser lokal bantu isi";
-  if(insight)insight.textContent=live?"✦ Saran dari AI Nebius":"✦ Saran dari parser lokal";
+  if(insight)insight.textContent="Ringkasan otomatis";
+  if(mode){mode.textContent=live?"AI Nebius":"Mode lokal";mode.classList.toggle("live",live);}
 }
 async function refreshAiMode(){
   const el = $ai("#ai-mode"); if(!el) return;
@@ -304,6 +305,6 @@ if(insightBtn) insightBtn.onclick = async () => {
     meta.textContent = aiMetaText(d);
     list.innerHTML = (d.insights||[]).map(i =>
       `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
-      || '<p class="hint">Belum ada saran untuk periode ini.</p>';
-  }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; list.innerHTML='<p class="hint">Saran AI belum bisa dimuat. Coba lagi sebentar ya.</p>'; }
+      || '<p class="hint">Belum ada ringkasan untuk periode ini.</p>';
+  }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; list.innerHTML='<p class="hint">Ringkasan belum bisa dimuat. Coba lagi sebentar ya.</p>'; }
 };
