@@ -375,7 +375,7 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("if(!tx.stockRestored)"));
   assert.ok(app.includes("prod.stock=(prod.stock??0)+i.qty"));
   assert.ok(app.includes("tx.stockRestored=true"));
-  assert.ok(app.includes("stok dikembalikan: ${reason}"));
+  assert.ok(app.includes("stok kembali · ${reason}"));
   // AI pelanggan diterapkan / ditampilkan, gabung qty cap stok
   assert.ok(ai.includes("TL.S.draft.customer = cust"));
   assert.ok(ai.includes('$ai("#cust-input").value = d.customerName'));
@@ -568,7 +568,7 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Mode lokal + ikon lampu/gra
   assert.ok(css.includes(".report-action{flex:0 0 38%;min-width:96px;min-height:44px;padding:9px 12px}"));
 });
 
-test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, invoice seed kronologis, popup ringkas + chip + alasan tampil", ()=>{
+test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Utama, invoice seed kronologis, popup ringkas + chip + alasan tampil", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
@@ -576,10 +576,10 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, inv
   assert.ok(css.includes(".voided{opacity:1;text-decoration:none}"));
   assert.ok(css.includes('table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){opacity:.55'));
   assert.ok(css.includes(".report-action.receipt-action{background:#DDF0E3;border:1px solid #8FB89C;color:var(--primary);opacity:1}"));
-  // struk tidak dobel Kasir: Kasir; login generik jadi Shift pagi
-  assert.ok(app.includes('user:"Shift pagi"'));
-  assert.ok(app.includes('kasirRaw.toLowerCase()==="kasir"'));
-  assert.ok(app.includes('?"Shift pagi":kasirRaw.charAt(0).toUpperCase()'));
+  // struk tidak dobel Kasir: Kasir; login generik jadi Utama (Gemini 9.4, bukan Shift pagi)
+  assert.ok(app.includes('user:"Utama"'));
+  assert.ok(app.includes('["kasir","shift pagi"].includes(kasirRaw.toLowerCase())'));
+  assert.ok(app.includes('?"Utama":kasirRaw.charAt(0).toUpperCase()'));
   // invoice seed diberi nomor sesudah tanggal diurutkan; data lama dinomori ulang
   assert.ok(app.includes("tx.sort((a,b)=>a.date.localeCompare(b.date));"));
   assert.ok(app.includes('tx.forEach((x,i)=>{x.id="INV-"+String(4100+i);});'));
@@ -604,8 +604,8 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, inv
   assert.ok(css.includes(".void-actions .btn{width:100%;min-height:48px"));
   // alasan tampil di kartu Laporan + struk dibatalkan (HTML dan teks bagikan)
   assert.ok(app.includes('<small class="void-reason">Alasan: ${escHtml(x.voidReason)}</small>'));
-  assert.ok(app.includes('`Alasan batal: ${tx.voidReason}`'));
-  assert.ok(app.includes('Alasan batal: ${escHtml(tx.voidReason)}'));
+  assert.ok(app.includes('`Alasan batal: ${tx.voidReason||"tidak dicatat"}`'));
+  assert.ok(app.includes('Alasan batal: ${escHtml(tx.voidReason||"tidak dicatat")}'));
   assert.ok(css.includes(".void-reason{display:block;"));
 });
 
@@ -629,4 +629,40 @@ test("Cemong 85: label Mode lokal/bantuan lokal, kembalian bersih setelah bayar,
   assert.ok(app.includes("block.textContent=`Bayar belum bisa: stok ${i.name} cuma ${stock}, pesanan ${v}. Kurangi dulu ya.`"));
   // nilai sah lagi memulihkan tombol tanpa render ulang
   assert.ok(app.includes('$("#pay-btn").disabled=total<=0||over.length>0;'));
+});
+
+test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasir Utama, modal aman keyboard, nominal Beranda dicoret", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // struk batal: badge DIBATALKAN tegas + alasan selalu tampil (data lama kosong = tidak dicatat)
+  assert.ok(app.includes('status:tx.status==="void"?"DIBATALKAN":"LUNAS"'));
+  assert.ok(app.includes('class="receipt-status ${tx.status==="void"?"void":"lunas"}"'));
+  assert.ok(css.includes(".receipt-status.void{background:#FEE2E2;color:#991B1B;border:1.5px solid #FCA5A5}"));
+  assert.ok(app.includes('class="receipt-note receipt-void-reason">Alasan batal:'));
+  assert.ok(css.includes(".receipt-void-reason{margin-top:8px;"));
+  assert.ok(app.includes('`Alasan batal: ${tx.voidReason||"tidak dicatat"}`'));
+  // toast batal lebar tipis menempel bawah, varian khusus batal
+  assert.ok(app.includes('function toast(msg,undo,variant){'));
+  assert.ok(app.includes('t.className="toast"+(variant?" "+variant:"")'));
+  assert.ok(app.includes('toast(`${tx.id} dibatalkan · stok kembali · ${reason}`,null,"toast-wide");'));
+  assert.ok(css.includes(".toast.toast-wide{left:12px;right:12px;transform:none;bottom:calc(12px + env(safe-area-inset-bottom))"));
+  assert.ok(css.includes("border-radius:12px;padding:10px 14px;font-size:13.5px"));
+  // Kasir Shift pagi -> Utama di seed, struk (termasuk data lama), dan chip header
+  assert.ok(app.includes('user:"Utama"'));
+  assert.ok(app.includes('["kasir","shift pagi"].includes(kasirRaw.toLowerCase())'));
+  assert.ok(app.includes('?"Utama":kasirRaw.charAt(0).toUpperCase()'));
+  assert.ok(html.includes("<small>Utama</small>"));
+  assert.ok(!html.includes("Shift pagi"));
+  // modal batal aman keyboard: viewport menyusut, modal atas + kartu dvh bisa digeser, fokus tanpa lompat
+  assert.ok(html.includes("interactive-widget=resizes-content"));
+  assert.ok(css.includes(".void-modal{place-items:start center;padding:12px;overflow-y:auto;overscroll-behavior:contain}"));
+  assert.ok(css.includes(".void-card{width:min(420px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;scroll-margin-top:12px}"));
+  assert.ok(app.includes("reasonInput.focus({preventScroll:true});"));
+  assert.ok(app.includes('$(".void-card")?.scrollIntoView({block:"start"})'));
+  // Beranda: nominal transaksi batal dicoret, badge Dibatalkan jelas
+  assert.ok(app.includes('class="tape-row ${x.status==="void"?"voided":""}"'));
+  assert.ok(app.includes('${x.method}${x.status==="void"?" · Dibatalkan":""}'));
+  assert.ok(css.includes(".tape-row.voided .tape-total{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}"));
+  assert.ok(css.includes(".tape-row.voided .method-badge{opacity:1;background:#FEF2F2"));
 });

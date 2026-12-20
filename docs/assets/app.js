@@ -78,7 +78,7 @@ function seed(){
     const subtotal=items.reduce((sum,x)=>sum+x.qty*x.price,0);
     const discount=cust.type==="Member"?Math.round(subtotal*.05):0;
     tx.push({date:d.toISOString(),customer:cust.name,method:i%3?"QRIS":"Tunai",
-      items,subtotal,discount,total:subtotal-discount,status:"lunas",user:"Shift pagi"});}
+      items,subtotal,discount,total:subtotal-discount,status:"lunas",user:"Utama"});}
   /* Nomor invoice seed selalu kronologis: urutkan tanggal dulu, baru beri nomor. */
   tx.sort((a,b)=>a.date.localeCompare(b.date));
   tx.forEach((x,i)=>{x.id="INV-"+String(4100+i);});
@@ -147,8 +147,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true;}cat
 save();
 
 let toastTimer;
-function toast(msg,undo){
-  const t=$("#toast");t.innerHTML="";const span=document.createElement("span");span.textContent=msg;t.append(span);
+function toast(msg,undo,variant){
+  const t=$("#toast");t.className="toast"+(variant?" "+variant:"");t.innerHTML="";const span=document.createElement("span");span.textContent=msg;t.append(span);
   if(undo){const b=document.createElement("button");b.textContent="Urungkan";b.onclick=()=>{undo();t.hidden=true;};t.append(b);}
   t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000);
 }
@@ -404,8 +404,8 @@ function receiptData(tx){
   const change=tunai?Math.max(0,tx.change??(cash-tx.total)):0;
   const kasirRaw=String(tx.user||"").trim();
   /* Login demo generik tidak tampil dobel "Kasir: Kasir" di struk. */
-  const kasir=!kasirRaw||kasirRaw.toLowerCase()==="kasir"
-    ?"Shift pagi":kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
+  const kasir=!kasirRaw||["kasir","shift pagi"].includes(kasirRaw.toLowerCase())
+    ?"Utama":kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
   return{sub,disc,tunai,cash,change,kasir,status:tx.status==="void"?"DIBATALKAN":"LUNAS"};
 }
 function receiptText(tx){
@@ -428,7 +428,7 @@ function receiptText(tx){
     ...(disc>0?[row("Subtotal",rp(sub)),row("Diskon member 5%","−"+rp(disc))]:[]),
     row("TOTAL",rp(tx.total)),
     ...(tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[]),
-    ...(tx.status==="void"&&tx.voidReason?[`Alasan batal: ${tx.voidReason}`]:[]),
+    ...(tx.status==="void"?[`Alasan batal: ${tx.voidReason||"tidak dicatat"}`]:[]),
     rule,
     "Terima kasih."
   ].join("\n");
@@ -445,7 +445,7 @@ function receiptHTML(tx){
     +(disc>0?row("Subtotal",rp(sub))+row("Diskon member 5%","−"+rp(disc)):"")
     +row("TOTAL",rp(tx.total),"receipt-total")
     +(tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")
-    +(tx.status==="void"&&tx.voidReason?`<div class="receipt-note">Alasan batal: ${escHtml(tx.voidReason)}</div>`:"")
+    +(tx.status==="void"?`<div class="receipt-note receipt-void-reason">Alasan batal: ${escHtml(tx.voidReason||"tidak dicatat")}</div>`:"")
     +`<div class="receipt-rule" aria-hidden="true"></div>`
     +`<div class="receipt-thanks">Terima kasih.</div>`;
 }
@@ -780,12 +780,17 @@ function openVoid(id){
   $("#void-text").textContent=`${target.id} · ${target.customer} · ${target.method} · ${rp(target.total)}`;
   $("#void-reason").value="";$("#void-error").hidden=true;
   $$("[data-void-reason]").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false");});
-  $("#void-modal").hidden=false;$("#void-reason").focus();
+  $("#void-modal").hidden=false;
+  /* Aman saat keyboard HP terbuka: modal menempel atas area terlihat
+     (visualViewport/dvh di CSS), fokus tidak melompat, tombol tetap terjangkau. */
+  const reasonInput=$("#void-reason");
+  reasonInput.focus({preventScroll:true});
+  requestAnimationFrame(()=>$(".void-card")?.scrollIntoView({block:"start"}));
 }
 $$("[data-void-reason]").forEach(b=>b.onclick=()=>{
   $("#void-reason").value=b.dataset.voidReason;$("#void-error").hidden=true;
   $$("[data-void-reason]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
-  $("#void-reason").focus();
+  $("#void-reason").focus({preventScroll:true});
 });
 $("#void-reason").addEventListener("input",()=>{
   const value=$("#void-reason").value.trim();
@@ -808,7 +813,7 @@ $("#void-confirm").onclick=()=>{
     tx.stockRestored=true;
   }
   closeVoid();save();renderReport();renderFrequent();resetInsight();
-  toast(`Pesanan ${tx.id} dibatalkan, stok dikembalikan: ${reason}`);
+  toast(`${tx.id} dibatalkan · stok kembali · ${reason}`,null,"toast-wide");
 };
 $("#export-csv").onclick=()=>{
   const rows=reportRows(),{from,to}=range();

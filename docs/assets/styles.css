@@ -494,3 +494,26 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
   .void-actions{gap:8px}
   .void-reason-chip{flex:1 1 auto}
 }
+
+/* --- Gemini 9.4: struk batal jelas, toast batal lebar tipis, modal aman keyboard,
+   nominal batal Beranda dicoret, Kasir Utama --- */
+/* Badge DIBATALKAN tegas + alasan dalam kotak merah muda: tidak mungkin
+   tertukar dengan struk LUNAS, terbaca di screenshot/bagikan. */
+.receipt-status.void{background:#FEE2E2;color:#991B1B;border:1.5px solid #FCA5A5}
+.receipt-void-reason{margin-top:8px;padding:8px 10px;border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#991B1B;font-weight:700;overflow-wrap:anywhere}
+/* Toast batal: lebar penuh tepi layar, tipis, menempel bawah (safe-area),
+   bukan pil melayang di tengah yang menutupi isi Laporan. */
+.toast.toast-wide{left:12px;right:12px;transform:none;bottom:calc(12px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.35;justify-content:center;text-align:center}
+.toast.toast-wide span{min-width:0;overflow-wrap:anywhere}
+/* Modal batal aman keyboard HP: menempel atas area yang terlihat,
+   kartu tidak lebih tinggi dari viewport terlihat (dvh) dan bisa digeser
+   di dalam kartu, jadi input alasan + tombol Ya/Tidak selalu terjangkau. */
+.void-modal{place-items:start center;padding:12px;overflow-y:auto;overscroll-behavior:contain}
+.void-card{width:min(420px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;scroll-margin-top:12px}
+@supports not (height:100dvh){
+  .void-card{max-height:calc(100vh - 24px)}
+}
+/* Beranda: transaksi batal nominalnya dicoret (bukan cuma redup),
+   badge Dibatalkan tetap terbaca jelas. */
+.tape-row.voided .tape-total{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}
+.tape-row.voided .method-badge{opacity:1;background:#FEF2F2;border-color:#FECACA;color:#991B1B}
