@@ -5,8 +5,8 @@ function aiMetaText(d){
   /* Label jujur: fallback disebut fallback, bukan istilah samar yang
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
-    : d.mode === "static-fallback" ? "Parser lokal di browser (fallback), Nebius belum tersambung"
-    : "Parser lokal (fallback), Nebius belum tersambung";
+    : d.mode === "static-fallback" ? "Mode lokal di browser · Nebius belum tersambung"
+    : "Mode lokal · Nebius belum tersambung";
   return mode;
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
@@ -39,8 +39,8 @@ async function aiPost(path, body){
 }
 function setAiHeadings(live){
   const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode");
-  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, parser lokal bantu isi";
-  if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, parser lokal bantu isi";
+  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi";
+  if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, bantuan lokal bantu isi";
   if(insight)insight.textContent="Ringkasan otomatis";
   if(mode){mode.textContent=live?"AI Nebius":"Mode lokal";mode.classList.toggle("live",live);}
 }
@@ -52,9 +52,9 @@ async function refreshAiMode(){
     const h = await res.json();
     if(!h || h.app !== "tillora") throw new Error("status AI tidak bisa dibaca");
     const live=h.aiMode === "nebius-live";
-    el.textContent = live ? "✦ AI Nebius tersambung" : "✦ Parser lokal (fallback) · Nebius belum tersambung";
+    el.textContent = live ? "✦ AI Nebius tersambung" : "✦ Mode lokal · Nebius belum tersambung";
     el.classList.toggle("live", live); setAiHeadings(live);
-  }catch{ el.textContent = "✦ Parser lokal (fallback) · Nebius belum tersambung"; el.classList.remove("live"); setAiHeadings(false); }
+  }catch{ el.textContent = "✦ Mode lokal · Nebius belum tersambung"; el.classList.remove("live"); setAiHeadings(false); }
 }
 refreshAiMode();
 
@@ -213,7 +213,7 @@ const aiTxInput=$ai("#ai-tx-input");
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
   const note=$ai("#ai-tx-note");
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
-    note.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+    note.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
 });
 const txForm = $ai("#ai-tx-form");
 if(txForm) txForm.onsubmit = async e => {

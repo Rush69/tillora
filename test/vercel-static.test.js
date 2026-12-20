@@ -111,7 +111,7 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   // copy Gemini
   for(const t of ["Pilih menu, cek, lalu bayar.","ketik atau bicara, cek dulu sebelum bayar",
     'placeholder="Contoh: 2 kopi susu, 1 roti buat Bu Rina"',
-    "Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.",
+    "Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.",
     "Pelanggan baru? Ketik namanya, lalu pilih + Tambah.",
     "Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi."])
     assert.ok(html.includes(t), t);
@@ -341,7 +341,7 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   // Pesanan: chip kategori 2x2 mobile, Makanan Ringan tidak orphan
   assert.ok(css.includes(".freq-filter{display:grid;grid-template-columns:1fr 1fr"));
   // helper suara: ketik atau bicara
-  assert.ok(html.includes("Tulis atau ucapkan pesanan, parser lokal bantu isi"));
+  assert.ok(html.includes("Tulis atau ucapkan pesanan, bantuan lokal bantu isi"));
   assert.ok(html.includes("ketik atau bicara, cek dulu sebelum bayar"));
   assert.ok(html.includes("Ketik atau tekan Suara lalu bicara."));
 });
@@ -403,8 +403,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("function resetInsight()"));
   assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
-  assert.ok(ai.includes("Parser lokal (fallback) · Nebius belum tersambung"));
-  assert.ok(ai.includes("Parser lokal (fallback), Nebius belum tersambung"));
+  assert.ok(ai.includes("Mode lokal · Nebius belum tersambung"));
+  assert.ok(ai.includes("Mode lokal · Nebius belum tersambung"));
   assert.ok(!ai.includes("mode hemat"));
 });
 
@@ -484,8 +484,8 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(html.includes('placeholder="Contoh: 18000"'));
   assert.ok(html.includes('placeholder="Contoh: 20"'));
   // heading jujur parser lokal saat fallback, AI Nebius hanya saat live
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, parser lokal bantu isi'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, parser lokal bantu isi'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, bantuan lokal bantu isi'));
   assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(live)"));
   assert.ok(ai.includes("setAiHeadings(live)"));
@@ -607,4 +607,26 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, inv
   assert.ok(app.includes('`Alasan batal: ${tx.voidReason}`'));
   assert.ok(app.includes('Alasan batal: ${escHtml(tx.voidReason)}'));
   assert.ok(css.includes(".void-reason{display:block;"));
+});
+
+test("Cemong 85: label Mode lokal/bantuan lokal, kembalian bersih setelah bayar, Bayar nonaktif seketika saat qty 999", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  // jargon tuntas: header + meta + heading Pesanan/Data + note
+  assert.ok(ai.includes('"✦ Mode lokal · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"Mode lokal · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"Mode lokal di browser · Nebius belum tersambung"'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, bantuan lokal bantu isi'));
+  assert.ok(html.includes("Bantuan lokal cuma bantu isi"));
+  for(const src of [html,ai,app]) assert.ok(!src.includes("Parser lokal") && !src.includes("parser lokal"));
+  // kembalian sidebar dibersihkan seketika di pay(), bukan menunggu render 900ms
+  assert.ok(app.includes('$("#cash-in").value="";updateChange();'));
+  // qty diketik melebihi stok: oninput langsung menonaktifkan Bayar + sticky + alasan
+  assert.ok(app.includes("inp.oninput=()=>{"));
+  assert.ok(app.includes('if(v>stock){\n        $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;'));
+  assert.ok(app.includes("block.textContent=`Bayar belum bisa: stok ${i.name} cuma ${stock}, pesanan ${v}. Kurangi dulu ya.`"));
+  // nilai sah lagi memulihkan tombol tanpa render ulang
+  assert.ok(app.includes('$("#pay-btn").disabled=total<=0||over.length>0;'));
 });

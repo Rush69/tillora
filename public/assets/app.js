@@ -502,7 +502,7 @@ function renderTicket(feedCode){
     }).filter(Boolean);
     if(!relevant.length){
       delete capNote.dataset.capCodes;
-      capNote.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";
+      capNote.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";
     }else{
       capNote.textContent=relevant.map(({i,prod})=>i.qty>(prod.stock??0)
         ?`Stok ${i.name} cuma ${prod.stock??0}, pesanan ${i.qty}`
@@ -554,12 +554,30 @@ function renderTicket(feedCode){
     if(i.qty>=stock){toast(`Stok ${i.name} cuma ${stock}, jumlahnya sudah mentok.`);return;}
     i.qty=Math.min(stock,i.qty+1);autosave();renderTicket();});
   box.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const i=S.draft.items[+b.dataset.dec];i.qty=Math.max(1,i.qty-1);autosave();renderTicket();});
-  box.querySelectorAll("[data-qty]").forEach(inp=>inp.onchange=()=>{
+  box.querySelectorAll("[data-qty]").forEach(inp=>{
+    /* Cemong 85: ketik 999 -> Bayar langsung nonaktif saat itu juga,
+       tidak menunggu blur/change. Nilai sah lagi -> keadaan dipulihkan
+       tanpa render ulang (fokus ketik tidak hilang). */
+    inp.oninput=()=>{
+      const i=S.draft.items[+inp.dataset.qty],prod=S.products.find(p=>p.code===i.code),stock=prod?prod.stock??0:Infinity;
+      const v=Math.floor(+inp.value),block=$("#pay-block-reason");
+      if(v>stock){
+        $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;
+        if(block){block.hidden=false;block.textContent=`Bayar belum bisa: stok ${i.name} cuma ${stock}, pesanan ${v}. Kurangi dulu ya.`;}
+      }else{
+        const{total}=totals(),over=overStockItems();
+        $("#pay-btn").disabled=total<=0||over.length>0;
+        $("#sticky-pay-btn").disabled=total<=0||over.length>0;
+        if(block){block.hidden=!over.length;block.textContent=over.length
+          ?"Bayar belum bisa: "+over.map(({i,p})=>`stok ${i.name} cuma ${p.stock??0}, pesanan ${i.qty}`).join("; ")+". Kurangi dulu ya.":"";}
+      }
+    };
+    inp.onchange=()=>{
     const i=S.draft.items[+inp.dataset.qty],prod=S.products.find(p=>p.code===i.code),stock=prod?prod.stock??0:Infinity;
     let v=Math.floor(+inp.value);
     if(!(v>0)){inp.value=i.qty;return;}
     if(v>stock){v=stock;toast(`Jumlah ${i.name} dibatasi stok ${stock}.`);}
-    if(v>0){i.qty=v;autosave();renderTicket();}else inp.value=i.qty;});
+    if(v>0){i.qty=v;autosave();renderTicket();}else inp.value=i.qty;};});
   box.querySelectorAll("[data-price]").forEach(inp=>inp.onchange=()=>{
     const i=S.draft.items[+inp.dataset.price],v=+inp.value;
     if(v>=0){i.price=v;i.edited=v!==i.masterPrice;autosave();renderTicket();
@@ -668,11 +686,11 @@ function pay(){
   lastReceiptId=id;$("#receipt-last-btn").hidden=false;
   $("#draft-badge").textContent="● Lunas";$("#draft-badge").className="badge green";
   S.draft={customer:null,items:[],method:S.draft.method,savedAt:null};
-  $("#cust-input").value="";$("#cash-in").value="";save();
+  $("#cust-input").value="";$("#cash-in").value="";updateChange(); /* kembalian sidebar langsung bersih, tidak nempel */ save();
   /* State AI dibersihkan sesudah bayar: teks + peringatan lama tidak basi. */
   const aiIn=$("#ai-tx-input");if(aiIn)aiIn.value="";
   const aiMeta=$("#ai-tx-meta");if(aiMeta)aiMeta.textContent="ketik atau bicara, cek dulu sebelum bayar";
-  const aiNote=$("#ai-tx-note");if(aiNote){delete aiNote.dataset.capCodes;aiNote.textContent="Ketik atau tekan Suara lalu bicara. Parser lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+  const aiNote=$("#ai-tx-note");if(aiNote){delete aiNote.dataset.capCodes;aiNote.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
   renderFrequent(); /* badge stok Menu favorit langsung benar sesudah bayar */
   resetInsight();
   $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;
