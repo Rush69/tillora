@@ -9,6 +9,33 @@
 const WORD_NUM = { satu:1, dua:2, tiga:3, empat:4, lima:5, enam:6, tujuh:7, delapan:8, sembilan:9, sepuluh:10, se:1 };
 const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 
+/* Sapaan pelanggan: "Bu Rina" harus ketemu "Ibu Rina", "Pak Dedi" = "Bapak Dedi".
+   Tanpa ini AI membuang nama pelanggan diam-diam dan diskon member hilang. */
+const HONORIFIC = { bu:"ibu", ibu:"ibu", pak:"bapak", bapak:"bapak", mbak:"mbak", mas:"mas", kak:"kak", bang:"bang", om:"om", tante:"tante" };
+function canonName(s){
+  return norm(s).split(" ").filter(Boolean).map(w=>HONORIFIC[w]||w).join(" ");
+}
+function coreName(s){
+  return canonName(s).split(" ").filter(w=>!Object.values(HONORIFIC).includes(w)).join(" ");
+}
+function matchCustomer(raw, customers){
+  const text = " " + canonName(raw) + " ";
+  for(const c of customers||[]){
+    const full = canonName(c.name), core = coreName(c.name);
+    if(full && text.includes(" "+full+" ")) return c;
+    // nama inti unik (mis. "Rina" dari "Ibu Rina") juga diterima
+    if(core && core.length>2 && text.includes(" "+core+" ") &&
+       (customers||[]).filter(x=>coreName(x.name)===core).length===1) return c;
+  }
+  return null;
+}
+function extractCustomerName(raw){
+  const m = String(raw||"").match(/\b(?:untuk|buat|atas nama)\s+(.+?)\s*$/i);
+  if(!m) return null;
+  const name = m[1].replace(/[.!?,;]+$/,"").trim();
+  return name || null;
+}
+
 function matchProduct(segment, products){
   const seg = " " + norm(segment) + " ";
   let best = null, bestScore = 0;
@@ -28,20 +55,26 @@ function parseTransaction(text, catalog){
   const customers = (catalog && catalog.customers) || [];
   const raw = String(text||"").trim();
   const lower = " " + norm(raw) + " ";
-  let customer = null;
-  for(const c of customers){
-    if(lower.includes(" "+norm(c.name)+" ")){ customer = c; break; }
-  }
+  const customerName = extractCustomerName(raw);
+  const customer = matchCustomer(raw, customers);
   // buang frasa pelanggan: "untuk X" / "buat X" / "atas nama X"
   let body = raw.replace(/\b(untuk|buat|atas nama)\s+.+$/i, "").trim();
   if(customer) body = body.replace(new RegExp(customer.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")," ");
   // segmen: pisah koma / "dan" / "lalu" / "+"
   const segments = body.split(/,|\+|\bdan\b|\blalu\b/i).map(s=>s.trim()).filter(Boolean);
   const items = [], unknown = [];
+  const capped = [];
   const pushItem = (p, qty) => {
+    /* Jumlah tidak pernah melebihi stok: "999 kopi" berhenti di stok,
+       bukan jadi 1001 saat digabung keranjang lama. */
+    const stock = typeof p.stock==="number" ? Math.max(0,p.stock) : null;
     const ex = items.find(i=>i.code===(p.code||p.id));
-    if(ex) ex.qty += qty;
-    else items.push({ code:p.code||p.id, name:p.name, qty, price:p.price, masterPrice:p.price, edited:false, source:"ai-draft" });
+    const wanted = (ex?ex.qty:0) + qty;
+    const finalQty = stock==null ? wanted : Math.min(wanted, stock);
+    if(stock!=null && wanted>stock) capped.push(`${p.name} dibatasi stok ${stock}`);
+    if(finalQty<=0) return;
+    if(ex) ex.qty = finalQty;
+    else items.push({ code:p.code||p.id, name:p.name, qty:finalQty, price:p.price, masterPrice:p.price, edited:false, source:"ai-draft" });
   };
   for(const seg of segments){
     // pola berulang: [qty] nama...  mis. "2 kopi 1 croissant" tanpa koma
@@ -62,11 +95,18 @@ function parseTransaction(text, catalog){
     }
     if(!matchedAny && seg) unknown.push(seg);
   }
+  const notes = [];
+  if(customer) notes.push(`Pelanggan ${customer.name}${customer.type==="Member"?" (member, diskon 5% terpasang)":""} dipilih.`);
+  else if(customerName) notes.push(`Pelanggan "${customerName}" belum ada di Data, jadi pesanan masih pelanggan umum. Tambah dulu kalau mau diskon member.`);
+  if(capped.length) notes.push(`Jumlah ${[...new Set(capped)].join(", ")}.`);
+  if(unknown.length) notes.push(`Bagian ini belum dikenali: ${unknown.join("; ")}.`);
+  notes.push("Cek lagi, kalau sudah pas tekan Bayar.");
   return {
     customer: customer ? { id:customer.id, name:customer.name, type:customer.type||"Umum" } : null,
-    items, unknown,
+    customerName: customer ? customer.name : customerName,
+    items, unknown, capped:[...new Set(capped)],
     needsApproval: true,
-    note: unknown.length ? `Bagian ini belum dikenali: ${unknown.join("; ")}. Cek lagi sebelum bayar ya.` : "Pesanan sudah diisi AI. Cek lagi, kalau sudah pas tekan Bayar."
+    note: notes.join(" ")
   };
 }
 

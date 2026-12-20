@@ -186,9 +186,11 @@
           <button role="radio" aria-checked="false" data-pay="Transfer" class="pay">Transfer</button>
         </div>
         <label class="cash" id="cash-wrap" hidden>Uang dari pelanggan<input id="cash-in" type="number" min="0" step="1000" placeholder="Isi kalau bayar tunai"></label>
-        <p class="hint" id="change-hint" hidden></p>
+        <p class="change-hint" id="change-hint" hidden></p>
         <button id="pay-btn" class="btn primary pay-big" disabled>Bayar<span class="kbd-hint"> · <kbd>F8</kbd></span></button>
+        <p class="field-error center" id="pay-block-reason" role="alert" hidden></p>
         <p class="hint center">Nomor struk dibuat setelah pembayaran selesai.</p>
+        <button type="button" class="btn receipt-last-btn" id="receipt-last-btn" hidden>Lihat struk terakhir</button>
         <div id="receipt" class="receipt" hidden></div>
       </aside>
       <div class="sticky-pay"><div class="sticky-info"><small id="sticky-count">Keranjang kosong</small><strong class="num" id="sticky-total">Rp0</strong></div><button class="btn primary" id="sticky-pay-btn" disabled>Bayar<span class="kbd-hint"> · F8</span></button></div>
@@ -241,11 +243,24 @@
   <div class="palette-card void-card">
     <h2 id="void-title">Batalkan pesanan?</h2>
     <p id="void-text" class="muted"></p>
+    <p class="hint">Stok menu dikembalikan ke Data setelah pesanan dibatalkan.</p>
     <label>Alasan batal<input id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off"></label>
     <p class="field-error" id="void-error" role="alert" hidden>Alasan wajib diisi dulu ya.</p>
     <div class="void-actions">
       <button type="button" class="btn" id="void-cancel">Tidak jadi</button>
       <button type="button" class="btn danger" id="void-confirm">Ya, batalkan</button>
+    </div>
+  </div>
+</div>
+
+<div id="receipt-modal" class="palette receipt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+  <div class="palette-card receipt-card">
+    <h2 id="receipt-modal-title">Struk</h2>
+    <pre id="receipt-modal-text" class="receipt-text"></pre>
+    <div class="receipt-actions">
+      <button type="button" class="btn" id="receipt-print">Cetak</button>
+      <button type="button" class="btn" id="receipt-share">Bagikan</button>
+      <button type="button" class="btn primary" id="receipt-close">Tutup</button>
     </div>
   </div>
 </div>

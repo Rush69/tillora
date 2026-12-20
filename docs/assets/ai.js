@@ -2,9 +2,11 @@
 /* AI Copilot — draft & insight saja. Bayar/simpan final = manusia. */
 const $ai = s => document.querySelector(s);
 function aiMetaText(d){
+  /* Label jujur: fallback disebut fallback, bukan istilah samar yang
+     menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "Nebius tersambung"
-    : d.mode === "static-fallback" ? "mode hemat di browser, Nebius belum tersambung"
-    : "mode hemat di browser";
+    : d.mode === "static-fallback" ? "parser lokal di browser (fallback), Nebius belum tersambung"
+    : "parser lokal (fallback), Nebius belum tersambung";
   const tok = d.usage && d.usage.total_tokens ? ` · ${d.usage.total_tokens} token` : "";
   return `AI: ${mode}`;
 }
@@ -43,9 +45,9 @@ async function refreshAiMode(){
     if(!res.ok) throw new Error("status AI tidak bisa dicek");
     const h = await res.json();
     if(!h || h.app !== "tillora") throw new Error("status AI tidak bisa dibaca");
-    el.textContent = h.aiMode === "nebius-live" ? "✦ AI Nebius tersambung" : "✦ AI mode hemat";
+    el.textContent = h.aiMode === "nebius-live" ? "✦ AI Nebius tersambung" : "✦ Parser lokal (fallback) · Nebius belum tersambung";
     el.classList.toggle("live", h.aiMode === "nebius-live");
-  }catch{ el.textContent = "✦ AI mode hemat · Nebius belum tersambung"; el.classList.remove("live"); }
+  }catch{ el.textContent = "✦ Parser lokal (fallback) · Nebius belum tersambung"; el.classList.remove("live"); }
 }
 refreshAiMode();
 
@@ -205,7 +207,7 @@ if(txForm) txForm.onsubmit = async e => {
   e.preventDefault();
   const text = $ai("#ai-tx-input").value.trim(); if(!text) return;
   const meta = $ai("#ai-tx-meta"), note = $ai("#ai-tx-note");
-  meta.textContent = "AI lagi membaca pesanan…";
+  meta.textContent = "Lagi membaca pesanan…";
   try{
     const d = await aiPost("/api/ai/parse-transaction",
       { text, products: TL.S.products, customers: TL.S.customers });
@@ -215,10 +217,21 @@ if(txForm) txForm.onsubmit = async e => {
     if(d.customer){
       const cust = TL.S.customers.find(c=>c.id===d.customer.id) || d.customer;
       TL.S.draft.customer = cust; $ai("#cust-input").value = cust.name;
+    } else if(d.customerName){
+      /* Nama disebut tapi tidak ada di Data: jangan dibuang diam-diam.
+         Tampilkan di kolom pelanggan supaya kasir bisa + Tambah. */
+      TL.S.draft.customer = null; $ai("#cust-input").value = d.customerName;
     }
+    const cappedMsgs = [];
     for(const it of d.items){
+      const prod = TL.S.products.find(x=>x.code===it.code);
+      const stock = prod ? (prod.stock ?? 0) : null;
       const ex = TL.S.draft.items.find(i=>i.code===it.code && i.price===it.price);
-      if(ex) ex.qty += it.qty; else TL.S.draft.items.push(it);
+      const wanted = (ex ? ex.qty : 0) + it.qty;
+      const finalQty = stock==null ? wanted : Math.min(wanted, stock);
+      if(stock!=null && wanted>stock) cappedMsgs.push(`Stok ${it.name} cuma ${stock}, jumlah dibatasi ${stock}`);
+      if(finalQty<=0) continue;
+      if(ex) ex.qty = finalQty; else TL.S.draft.items.push({...it, qty:finalQty});
     }
     TL.autosave(); TL.renderTicket(d.items[0].code);
     const short = TL.S.draft.items
@@ -229,8 +242,16 @@ if(txForm) txForm.onsubmit = async e => {
         + ". Kurangi dulu sebelum bayar ya.";
       note.textContent = msg;
       TL.toast(msg);
+    } else if(cappedMsgs.length || (d.capped && d.capped.length)){
+      if(!cappedMsgs.length) cappedMsgs.push(...d.capped);
+      note.textContent = cappedMsgs.join("; ") + ". Cek dulu sebelum bayar ya.";
+      TL.toast(cappedMsgs.join("; ") + ".");
+    } else if(d.customer){
+      TL.toast(`Pesanan diisi untuk ${d.customer.name}${d.customer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`);
+    } else if(d.customerName){
+      TL.toast(`Pelanggan "${d.customerName}" belum ada di Data, pesanan masih umum. Cek dulu ya.`);
     } else {
-      TL.toast(`Pesanan sudah diisi AI (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
+      TL.toast(`Pesanan sudah diisi (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
     }
     $ai("#pay-btn").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
@@ -240,7 +261,7 @@ const masterForm = $ai("#ai-master-form");
 if(masterForm) masterForm.onsubmit = async e => {
   e.preventDefault();
   const text = $ai("#ai-master-input").value.trim(); if(!text) return;
-  const meta = $ai("#ai-master-meta"); meta.textContent = "AI lagi membaca…";
+  const meta = $ai("#ai-master-meta"); meta.textContent = "Lagi membaca…";
   try{
     const d = await aiPost("/api/ai/parse-master", { text });
     meta.textContent = aiMetaText(d) + " — periksa, lalu Simpan data.";
@@ -258,7 +279,7 @@ if(masterForm) masterForm.onsubmit = async e => {
 const insightBtn = $ai("#ai-insight-btn");
 if(insightBtn) insightBtn.onclick = async () => {
   const meta = $ai("#ai-insight-meta"), list = $ai("#ai-insight-list");
-  meta.textContent = "AI lagi melihat penjualan…";
+  meta.textContent = "Lagi melihat penjualan…";
   list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
   try{
     const d = await aiPost("/api/ai/insight",

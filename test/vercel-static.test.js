@@ -163,8 +163,8 @@ test("mobile kartu, filter kategori 2 kolom, bayar nonaktif total 0", ()=>{
   assert.ok(html.includes('id="pay-btn" class="btn primary pay-big" disabled'));
   assert.ok(html.includes('id="sticky-pay-btn" disabled'));
   assert.ok(html.includes('id="sticky-count"'));
-  assert.ok(app.includes('$("#pay-btn").disabled=total<=0;'));
-  assert.ok(app.includes('$("#sticky-pay-btn").disabled=total<=0;'));
+  assert.ok(app.includes('$("#pay-btn").disabled=total<=0||over.length>0;'));
+  assert.ok(app.includes('$("#sticky-pay-btn").disabled=total<=0||over.length>0;'));
   assert.ok(app.includes("`${itemCount} menu`"));
 });
 
@@ -179,7 +179,7 @@ test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringk
   assert.ok(!html.includes("Mau ke mana?"));
   // palette: shortcut sembunyi mobile, Bayar sembunyi cart kosong / di Laporan
   assert.ok(app.includes("c.shortcut&&!isMobile()"));
-  assert.ok(app.includes('S.draft.items.length>0&&$("#view-report").hidden'));
+  assert.ok(app.includes('S.draft.items.length>0&&overStockItems().length===0&&$("#view-report").hidden'));
   // nama menu Data wrap (textarea), kartu ringkas
   assert.ok(app.includes('<textarea class="inline-edit name-edit" rows="1"'));
   assert.ok(css.includes("white-space:pre-wrap"));
@@ -270,7 +270,7 @@ test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, u
   assert.ok(app.includes('badge stock-warn">Stok cuma ${prod.stock??0}'));
   assert.ok(app.includes("Kurangi dulu ya.`);return;"));
   // tunai kembalian di struk
-  assert.ok(app.includes("Tunai ${rp(cash)} · Kembali ${rp(cash-total)}"));
+  assert.ok(app.includes("Tunai ${rp(tx.cash)} · Kembali ${rp(tx.change??Math.max(0,tx.cash-tx.total))}"));
   assert.ok(app.includes("Kembalian ${rp(cash-total)}"));
   // Batalkan popup: konfirmasi + alasan wajib, tanpa confirm/prompt bawaan
   assert.ok(html.includes('id="void-reason"'));
@@ -344,4 +344,66 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   assert.ok(html.includes("Tulis atau ucapkan pesanan, AI bantu isi"));
   assert.ok(html.includes("ketik atau bicara, cek dulu sebelum bayar"));
   assert.ok(html.includes("Ketik atau tekan Suara lalu bicara."));
+});
+
+test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, state bersih", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  const parser = require("../lib/parser");
+  const cat = { products:[
+      {code:"BRV-001",name:"Kopi Susu Gula Aren",price:18000,stock:24},
+      {code:"SNK-004",name:"Roti Bakar Cokelat Keju",price:16000,stock:13}],
+    customers:[{id:"CUST-0042",name:"Ibu Rina",type:"Member"},{id:"CUST-0043",name:"Pak Dedi",type:"Umum"}] };
+  // "Bu Rina" ketemu Ibu Rina member; nama tak dikenal tidak dibuang diam-diam
+  let d = parser.parseTransaction("2 kopi susu, 1 roti buat Bu Rina", cat);
+  assert.equal(d.customer.name,"Ibu Rina"); assert.equal(d.customer.type,"Member");
+  assert.ok(d.note.includes("diskon 5% terpasang"));
+  d = parser.parseTransaction("1 kopi susu buat Bu Wati", cat);
+  assert.equal(d.customer,null); assert.equal(d.customerName,"Bu Wati");
+  assert.ok(d.note.includes("belum ada di Data"));
+  // qty 999 dibatasi stok, bukan 1001
+  d = parser.parseTransaction("999 kopi susu", cat);
+  assert.equal(d.items[0].qty,24); assert.ok(d.capped[0].includes("dibatasi stok 24"));
+  const dBrowser = localParser.parseTransaction("2 kopi susu, 1 roti buat Bu Rina", cat);
+  assert.equal(dBrowser.customer.name,"Ibu Rina");
+  assert.equal(localParser.parseTransaction("999 kopi susu", cat).items[0].qty,24);
+  // batal transaksi: stok dikembalikan sekali, dialog menjanjikan itu
+  assert.ok(html.includes("Stok menu dikembalikan ke Data setelah pesanan dibatalkan."));
+  assert.ok(app.includes("Stok menu dikembalikan.`"));
+  assert.ok(app.includes("if(!tx.stockRestored)"));
+  assert.ok(app.includes("prod.stock=(prod.stock??0)+i.qty"));
+  assert.ok(app.includes("tx.stockRestored=true"));
+  assert.ok(app.includes("stok dikembalikan: ${reason}"));
+  // AI pelanggan diterapkan / ditampilkan, gabung qty cap stok
+  assert.ok(ai.includes("TL.S.draft.customer = cust"));
+  assert.ok(ai.includes('$ai("#cust-input").value = d.customerName'));
+  assert.ok(ai.includes("Math.min(wanted, stock)"));
+  assert.ok(!ai.includes("ex.qty += it.qty"));
+  // struk: subtotal + baris diskon + lihat lagi/cetak/bagikan
+  assert.ok(app.includes("Subtotal ${rp(sub)}"));
+  assert.ok(app.includes("Diskon member 5% −${rp(disc)}"));
+  assert.ok(html.includes('id="receipt-last-btn"'));
+  assert.ok(html.includes('id="receipt-modal"'));
+  assert.ok(html.includes('id="receipt-print">Cetak</button>'));
+  assert.ok(html.includes('id="receipt-share">Bagikan</button>'));
+  assert.ok(app.includes("data-receipt="));
+  assert.ok(app.includes("navigator.share"));
+  assert.ok(app.includes("w.print()"));
+  // state AI bersih setelah bayar, form Data tidak hybrid
+  assert.ok(app.includes('aiIn.value=""'));
+  assert.ok(app.includes('aiMeta.textContent="ketik atau bicara, cek dulu sebelum bayar"'));
+  assert.ok(app.includes('$("#m-type").value=type;$("#m-type").dispatchEvent(new Event("change"));'));
+  // Bayar over-stok nonaktif + alasan inline; kembalian besar; saran refresh
+  assert.ok(app.includes('$("#pay-btn").disabled=total<=0||over.length>0;'));
+  assert.ok(html.includes('id="pay-block-reason"'));
+  assert.ok(app.includes("Bayar belum bisa: "));
+  assert.ok(css.includes(".change-hint{font-size:20px;font-weight:800"));
+  assert.ok(app.includes("function resetInsight()"));
+  assert.ok(app.includes("Data penjualan berubah. Tekan Lihat saran"));
+  // label fallback jujur, tidak ada istilah samar
+  assert.ok(ai.includes("Parser lokal (fallback) · Nebius belum tersambung"));
+  assert.ok(ai.includes("parser lokal (fallback), Nebius belum tersambung"));
+  assert.ok(!ai.includes("mode hemat"));
 });

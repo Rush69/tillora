@@ -385,3 +385,21 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
   .freq-filter .chip{width:100%;padding:9px 6px;text-align:center}
   .chart{padding-left:10px;padding-right:10px}
 }
+
+/* --- Audit Cemong 70: struk, kembalian besar, bayar terblokir jelas --- */
+.change-hint{font-size:20px;font-weight:800;color:var(--primary);margin:8px 0 0}
+.change-hint.kurang{color:var(--error)}
+#pay-block-reason{font-size:13.5px;margin:10px 0 0}
+.receipt-last-btn{width:100%;margin-top:12px}
+.receipt-card{max-width:440px}
+.receipt-card h2{margin:0 0 10px;font-size:20px}
+.receipt-text{font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre-wrap;background:var(--canvas);border:1px dashed var(--hairline);border-radius:var(--r-lg);padding:16px;margin:0;overflow-wrap:anywhere}
+.receipt-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.receipt-actions .btn{min-height:44px;padding:10px 18px}
+.qty input{width:56px}
+@media print{
+  body *{visibility:hidden}
+  #receipt-modal,#receipt-modal *{visibility:visible}
+  #receipt-modal{position:absolute;inset:0;background:#fff}
+  .receipt-actions{display:none}
+}
