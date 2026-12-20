@@ -403,3 +403,20 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
   #receipt-modal{position:absolute;inset:0;background:#fff}
   .receipt-actions{display:none}
 }
+
+/* --- Grafik Laporan: Bulan ini tidak overflow di mobile ---
+   Batang menyusut mengikuti lebar layar (bukan min-width 34px + geser samping),
+   label angka ribu tanpa "rb" di bawah judul "Penjualan harian (ribu rupiah)". */
+.chart-title{margin:16px 2px 0;font-size:13px;font-weight:800;color:var(--secondary)}
+.chart{overflow:hidden;gap:4px;margin-top:8px}
+.bar-wrap{flex:1 1 0;min-width:0}
+.bar-wrap .bar{min-width:0}
+.bar-value{font-size:10px}
+.bar-date{white-space:nowrap}
+.chart.dense{gap:2px;padding-left:8px;padding-right:8px}
+.chart.dense .bar-value{font-size:8px;top:-20px;letter-spacing:-.02em}
+.chart.dense .bar-date{font-size:8.5px;bottom:-20px}
+.chart.xdense .bar-value{font-size:7px}
+.chart.xdense .bar-date{font-size:7.5px}
+.chart.single{justify-content:center}
+.chart.single .bar-wrap{flex:0 0 84px}

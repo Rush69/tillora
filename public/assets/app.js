@@ -629,15 +629,25 @@ function renderReport(){
   $("#report-title").textContent=preset==="month"
     ?new Date().toLocaleDateString("id-ID",{timeZone:TZ,month:"long",year:"numeric"})
     :preset==="today"?"Hari ini":preset==="week"?"7 hari terakhir":"Tanggal pilihan";
+  /* Hari ini / rentang satu hari: tanggal tunggal, bukan "21 Des sampai 21 Des". */
+  const periodLabel=from===to?fmtDateKey(from):`${fmtDateKey(from)} sampai ${fmtDateKey(to)}`;
   $("#report-summary").textContent=rows.length
-    ?`${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB) · penjualan ${rp(omzet)} · ${lunas.length} pesanan dibayar · rata-rata ${rp(lunas.length?omzet/lunas.length:0)}`
-    :`${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB) · belum ada penjualan pada periode ini.`;
+    ?`${periodLabel} (WIB) · penjualan ${rp(omzet)} · ${lunas.length} pesanan dibayar · rata-rata ${rp(lunas.length?omzet/lunas.length:0)}`
+    :`${periodLabel} (WIB) · belum ada penjualan pada periode ini.`;
   // grafik batang monokrom per hari
   const byDay={};lunas.forEach(x=>{const d=wibKey(x.date);byDay[d]=(byDay[d]||0)+x.total;});
-  const days=Object.keys(byDay).sort(),max=Math.max(1,...Object.values(byDay));
-  const rpShort=n=>n>=1000000?(n/1000000).toLocaleString("id-ID",{maximumFractionDigits:1})+"jt":n>=1000?Math.round(n/1000)+"rb":String(n);
-  $("#report-chart").innerHTML=days.length?days.map(d=>
-    `<div class="bar-wrap" role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}" title="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}"><span class="bar-value num">${rpShort(byDay[d])}</span><div class="bar" style="height:${Math.max(6,byDay[d]/max*100)}%"></div><span class="bar-date">${d.slice(8)}</span></div>`).join("")
+  /* Bulan ini/7 hari: semua tanggal dalam rentang tampil (hari kosong = batang nol),
+     supaya batang + tanggal utuh. Rentang custom >31 hari: hanya hari berpenjualan. */
+  let days=Object.keys(byDay).sort();
+  const spanDays=Math.round((Date.parse(to)-Date.parse(from))/86400000)+1;
+  if(spanDays>=1&&spanDays<=31){days=[];for(let i=0;i<spanDays;i++)days.push(addDaysKey(from,i));}
+  const max=Math.max(1,...Object.values(byDay));
+  /* Label grafik angka ribu saja (judul sudah bilang "ribu rupiah"), tanpa "rb":
+     277000 -> "277", 9600 -> "9,6". Nilai penuh tetap di title/aria-label. */
+  const ribu=n=>n>=10000?String(Math.round(n/1000)):(n/1000).toLocaleString("id-ID",{maximumFractionDigits:1});
+  const chartEl=$("#report-chart");
+  chartEl.className="chart"+(days.length===1?" single":days.length>24?" dense xdense":days.length>14?" dense":"");
+  chartEl.innerHTML=days.length&&Object.keys(byDay).length?days.map(d=>{const v=byDay[d]||0;return `<div class="bar-wrap" role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(v)}" title="${fmtDateKey(d)} (WIB): ${rp(v)}"><span class="bar-value num">${v?ribu(v):""}</span><div class="bar" style="height:${v?Math.max(6,v/max*100):2}%"></div><span class="bar-date">${d.slice(8)}</span></div>`;}).join("")
     :'<div class="empty">Belum ada penjualan untuk ditampilkan di grafik.</div>';
   $("#report-table").innerHTML=rows.length?`<table class="report-table"><thead><tr><th>No. struk</th><th>Tanggal</th><th>Pelanggan</th><th>Cara bayar</th><th>Total</th><th>Status</th><th></th></tr></thead>
     <tbody>${rows.map(x=>`<tr class="${x.status==="void"?"voided":""}"><td class="mono nowrap-cell" data-label="No. struk">${x.id}</td>

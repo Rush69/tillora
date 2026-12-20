@@ -329,9 +329,9 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   assert.ok(!html.includes('btn primary" id="export-csv"'));
   assert.ok(css.includes(".btn-secondary{background:var(--surface);color:var(--primary)"));
   // label nilai grafik + tanggal + aria
-  assert.ok(app.includes('class="bar-value num">${rpShort(byDay[d])}'));
+  assert.ok(app.includes('class="bar-value num">${v?ribu(v):""}'));
   assert.ok(app.includes('class="bar-date">${d.slice(8)}'));
-  assert.ok(app.includes('role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(byDay[d])}"'));
+  assert.ok(app.includes('role="img" aria-label="${fmtDateKey(d)} (WIB): ${rp(v)}"'));
   assert.ok(css.includes(".bar-value{"));
   // frasa AI/laporan: periode, bukan waktu
   assert.ok(html.includes("membaca penjualan pada periode ini."));
@@ -406,4 +406,29 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(ai.includes("Parser lokal (fallback) · Nebius belum tersambung"));
   assert.ok(ai.includes("parser lokal (fallback), Nebius belum tersambung"));
   assert.ok(!ai.includes("mode hemat"));
+});
+
+test("Grafik Laporan: judul ribu rupiah, label tanpa rb, Bulan ini tidak overflow, Hari ini tanggal tunggal", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // judul grafik eksplisit satuan ribu
+  assert.ok(html.includes('<p class="chart-title" id="chart-title">Penjualan harian (ribu rupiah)</p>'));
+  assert.ok(css.includes(".chart-title{"));
+  // label angka pendek tanpa "rb"/"jt"
+  assert.ok(app.includes("const ribu=n=>"));
+  assert.ok(!app.includes('+"rb"') && !app.includes('+"jt"') && !app.includes("rpShort"));
+  // semua tanggal rentang <=31 hari tampil, batang nol untuk hari kosong
+  assert.ok(app.includes("if(spanDays>=1&&spanDays<=31)"));
+  assert.ok(app.includes("days.push(addDaysKey(from,i))"));
+  // tidak overflow: batang menyusut, bukan geser samping
+  assert.ok(css.includes(".chart{overflow:hidden;gap:4px"));
+  assert.ok(css.includes(".bar-wrap{flex:1 1 0;min-width:0}"));
+  assert.ok(css.includes(".chart.dense{"));
+  assert.ok(css.includes(".chart.single .bar-wrap{flex:0 0 84px}"));
+  assert.ok(app.includes('days.length===1?" single"'));
+  assert.ok(app.includes("return `<div class=\"bar-wrap\"")); // bukan return newline (ASI = batang kosong)
+  // Hari ini: tanggal tunggal di ringkasan
+  assert.ok(app.includes("const periodLabel=from===to?fmtDateKey(from)"));
+  assert.ok(!app.includes("${fmtDateKey(from)} sampai ${fmtDateKey(to)} (WIB)"));
 });
