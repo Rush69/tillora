@@ -147,7 +147,7 @@
           </form>
         </div>
         <div class="panel">
-          <label for="item-input">Tambah menu <span class="hint">Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi.</span></label>
+          <label class="add-menu-label" for="item-input">Tambah menu <span class="hint">Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi.</span></label>
           <div class="combo">
             <input id="item-input" autocomplete="off" placeholder="Cari nama menu…" aria-expanded="false" role="combobox" aria-controls="item-list">
             <div id="item-list" class="combo-list" role="listbox" hidden></div>
@@ -171,7 +171,7 @@
         </div>
         <p class="ticket-cust" id="ticket-cust">Pelanggan umum</p>
         <div id="ticket-items" aria-live="polite"></div>
-        <div class="ticket-empty" id="ticket-empty">Belum ada menu. Ketik nama menu atau pilih Menu favorit.</div>
+        <div class="ticket-empty" id="ticket-empty"><strong>Keranjang masih kosong</strong><small>Pilih Menu favorit atau ketik nama menu untuk mulai.</small></div>
         <div class="dashed" aria-hidden="true"></div>
         <dl class="totals">
           <div><dt>Jumlah sebelum diskon</dt><dd class="num" id="t-subtotal">Rp0</dd></div>
@@ -189,7 +189,7 @@
         <p class="hint center">Nomor struk dibuat setelah pembayaran selesai.</p>
         <div id="receipt" class="receipt" hidden></div>
       </aside>
-      <div class="sticky-pay"><div class="sticky-info"><small id="sticky-count">Belum ada menu</small><strong class="num" id="sticky-total">Rp0</strong></div><button class="btn primary" id="sticky-pay-btn" disabled>Bayar<span class="kbd-hint"> · F8</span></button></div>
+      <div class="sticky-pay"><div class="sticky-info"><small id="sticky-count">Keranjang kosong</small><strong class="num" id="sticky-total">Rp0</strong></div><button class="btn primary" id="sticky-pay-btn" disabled>Bayar<span class="kbd-hint"> · F8</span></button></div>
     </section>
 
     <!-- REPORT -->
@@ -227,7 +227,10 @@
 <!-- COMMAND PALETTE -->
 <div id="palette" class="palette" hidden role="dialog" aria-modal="true" aria-label="Cari menu cepat">
   <div class="palette-card">
-    <input id="palette-input" placeholder="Cari menu…" aria-label="Cari menu">
+    <div class="palette-search-row">
+      <input id="palette-input" placeholder="Cari menu atau halaman" aria-label="Cari menu atau halaman">
+      <button type="button" id="palette-clear" class="palette-clear" aria-label="Hapus pencarian">×</button>
+    </div>
     <ul id="palette-list"></ul>
   </div>
 </div>

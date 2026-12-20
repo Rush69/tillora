@@ -181,12 +181,12 @@ test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringk
   assert.ok(app.includes("c.shortcut&&!isMobile()"));
   assert.ok(app.includes('S.draft.items.length>0&&$("#view-report").hidden'));
   // nama menu Data wrap (textarea), kartu ringkas
-  assert.ok(app.includes('<textarea class="inline-edit name-edit" rows="2"'));
+  assert.ok(app.includes('<textarea class="inline-edit name-edit" rows="1"'));
   assert.ok(css.includes("white-space:pre-wrap"));
   assert.ok(css.includes("table.master-table tr{padding:4px 12px"));
   // stok tampil + edit + form + berkurang saat bayar
   assert.ok(html.includes('id="m-stock"'));
-  assert.ok(app.includes('data-label="Stok"'));
+  assert.ok(app.includes('data-label="Harga · Stok"'));
   assert.ok(app.includes("data-stock="));
   assert.ok(app.includes("Stok ${p.stock??0}"));
   assert.ok(app.includes("p.stock=Math.max(0,(p.stock??0)-i.qty)"));
@@ -202,4 +202,50 @@ test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringk
   // Batalkan: konfirmasi dulu, lalu alasan
   assert.ok(app.includes("if(!confirm(`Batalkan pesanan ${target.id}"));
   assert.ok(app.includes('prompt("Kenapa pesanan ini dibatalkan?'));
+});
+
+test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, footer", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // kartu Data: kode·kategori satu baris, detail terpisah sembunyi di mobile
+  assert.ok(app.includes('<small class="master-meta mono">${x.code} · ${x.type}</small>'));
+  assert.ok(app.includes('class="master-detail-cell mono nowrap-cell"'));
+  assert.ok(css.includes("table.master-table td.master-detail-cell{display:none}"));
+  assert.ok(css.includes("table.master-table .master-meta{display:block}"));
+  // harga + stok sejajar dalam satu sel/baris
+  assert.ok(app.includes('<td class="price-stock-cell" data-label="Harga · Stok"><span class="price-stock-line">'));
+  assert.ok(app.includes('<strong class="num master-price">${rp(x.price)}</strong>'));
+  assert.ok(css.includes(".price-stock-line{display:flex;align-items:center;justify-content:space-between"));
+  // indikator Tersimpan per kartu, dipasang saat nama/stok/foto/form disimpan
+  assert.ok(app.includes('class="saved-indicator" data-saved="${kind}:${x.id}"'));
+  assert.ok(app.includes('const label="✓ Tersimpan "+fmtTime(new Date())+" WIB"'));
+  assert.ok(app.includes('if(save())markMasterSaved("product",rec.id)'));
+  assert.ok(app.includes('if(save())markMasterSaved(kind,id)'));
+  assert.ok(app.includes('if(ok)markMasterSaved(type,rec.id)'));
+  assert.ok(css.includes(".saved-indicator{"));
+  // stok ≤5 oranye, ≤3 merah — di Data dan Menu favorit
+  assert.ok(app.includes('const stockState=n=>(n??0)<=3?"stock-critical":(n??0)<=5?"stock-low":""'));
+  assert.ok(app.includes('class="stock-control ${stockState(stock)}"'));
+  assert.ok(app.includes('class="freq-stock ${stockState(p.stock)}"'));
+  assert.ok(app.includes("· menipis") && app.includes("· kritis"));
+  assert.ok(css.includes(".stock-control.stock-low,.freq-card small.freq-stock.stock-low{background:#FFEDD5;color:#C2410C"));
+  assert.ok(css.includes(".stock-control.stock-critical,.freq-card small.freq-stock.stock-critical{background:#FEE2E2;color:#B91C1C"));
+  // search modal: placeholder baru + tombol × hapus/tutup
+  assert.ok(html.includes('placeholder="Cari menu atau halaman"'));
+  assert.ok(html.includes('id="palette-clear" class="palette-clear" aria-label="Hapus pencarian">×</button>'));
+  assert.ok(app.includes('$("#palette-clear").onclick=()=>{'));
+  assert.ok(app.includes('if(!$("#palette-input").value){closePalette();return;}'));
+  assert.ok(css.includes(".palette-search-row{display:flex"));
+  // Pesanan: label keranjang kosong + spacing Tambah menu / Menu favorit
+  assert.ok(html.includes("<strong>Keranjang masih kosong</strong>"));
+  assert.ok(html.includes('<small id="sticky-count">Keranjang kosong</small>'));
+  assert.ok(app.includes('itemCount?`${itemCount} menu`:"Keranjang kosong"'));
+  assert.ok(html.includes('class="add-menu-label" for="item-input"'));
+  assert.ok(css.includes(".add-menu-label{display:block;margin:0 0 10px}"));
+  assert.ok(css.includes("#view-transaksi .section-title{margin:24px 0 10px}"));
+  assert.ok(css.includes(".ticket-empty{margin:12px 0 4px;padding:30px 14px"));
+  // Laporan: footer tanpa sel STATUS kosong
+  assert.ok(!app.includes('<td data-label="Status"></td>'));
+  assert.ok(app.includes('<td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot>'));
 });
