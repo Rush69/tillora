@@ -91,3 +91,19 @@ test("struk LUNAS hilang saat pindah menu, tidak balik sendiri", ()=>{
   // satu-satunya yang menampilkan struk adalah pay()
   assert.equal([...app.matchAll(/receipt\.hidden=false/g)].length,1);
 });
+
+test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  // aturan sembunyi hanya di dalam breakpoint mobile/tablet
+  const mobile = css.slice(css.indexOf("@media (max-width:1023px)"));
+  assert.ok(mobile.includes("kbd,.kbd-btn,.kbd-hint{display:none!important}"));
+  // hint tetap ada di markup untuk desktop
+  assert.ok(html.includes('id="palette-btn" class="kbd-btn"'));
+  assert.ok(html.includes("<kbd>F2</kbd>"));
+  assert.ok(html.includes('<span class="kbd-hint"> · <kbd>F8</kbd></span>'));
+  assert.ok(html.includes('<span class="kbd-hint"> · F8</span>'));
+  // teks dashboard tidak menyebut F2 di mobile
+  assert.ok(app.includes('window.matchMedia("(max-width:1023px)")'));
+});

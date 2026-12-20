@@ -92,6 +92,8 @@ function go(v){
   window.scrollTo({top:0});
 }
 $$(".pill [data-nav]").forEach(b=>b.onclick=()=>go(b.dataset.nav));
+/* teks hint F2 mengikuti lebar layar saat resize/rotasi */
+window.matchMedia("(max-width:1023px)").addEventListener?.("change",()=>{if(!$("#view-dashboard").hidden)renderDashboard();});
 $$("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 /* ---------- login ---------- */
@@ -121,7 +123,9 @@ function renderDashboard(){
     :"Belum ada penjualan hari ini. Yuk, terima pesanan pertama.";
   $("#dash-sub").textContent=S.draft.items.length
     ?`Ada pesanan berisi ${S.draft.items.length} menu yang belum dibayar. Lanjutkan di menu Pesanan.`
-    :"Cari menu di bawah buat mulai pesanan, atau tekan F2.";
+    :(window.matchMedia("(max-width:1023px)").matches
+      ?"Cari menu di bawah buat mulai pesanan."
+      :"Cari menu di bawah buat mulai pesanan, atau tekan F2.");
   const tape=$("#dash-tape");
   const rows=[...S.transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
   tape.innerHTML=rows.length?rows.map(x=>`<div class="tape-row ${x.status==="void"?"voided":""}">

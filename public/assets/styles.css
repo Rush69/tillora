@@ -178,6 +178,8 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 @keyframes shimmer{50%{opacity:.55}}
 
 @media (max-width:1023px){
+ /* hint keyboard fisik (⌘K/F2/F8/Enter) tidak relevan di HP */
+ kbd,.kbd-btn,.kbd-hint{display:none!important}
  .topbar{padding:12px 10px;justify-content:center}.brand.small,.user-chip{display:none}
  .pill{margin:0 auto;max-width:100%}.pill button{padding:7px 9px;font-size:13px}
  main{padding:6px 14px 110px}
