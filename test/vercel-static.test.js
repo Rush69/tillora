@@ -81,3 +81,13 @@ test("upload foto produk: preview, kompres, ganti foto existing", ()=>{
   assert.ok(app.includes('p.image.startsWith("data:")'));
   assert.ok(app.includes('if(!(old.image&&old.image.startsWith("data:")))'));
 });
+
+test("struk LUNAS hilang saat pindah menu, tidak balik sendiri", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const go = app.match(/function go\(v\)\{([\s\S]*?)\n\}/)[1];
+  assert.ok(go.includes('if(v!=="transaksi")hideReceipt();'));
+  // hideReceipt mengosongkan teks, jadi balik Transaksi tidak bisa memunculkan struk lama
+  assert.ok(app.includes('receipt.hidden=true;receipt.textContent="";receipt.classList.remove("tear");'));
+  // satu-satunya yang menampilkan struk adalah pay()
+  assert.equal([...app.matchAll(/receipt\.hidden=false/g)].length,1);
+});

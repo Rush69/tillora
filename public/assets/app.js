@@ -80,6 +80,9 @@ function toast(msg,undo){
 /* ---------- navigasi ---------- */
 const views=["dashboard","master","transaksi","report"];
 function go(v){
+  /* Pindah menu keluar Transaksi → struk LUNAS dibersihkan permanen;
+     balik ke Transaksi tidak menampilkannya lagi, hanya Bayar baru yang bisa. */
+  if(v!=="transaksi")hideReceipt();
   views.forEach(x=>$("#view-"+x).hidden=x!==v);
   $$(".pill [data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===v));
   if(v==="dashboard")renderDashboard();
