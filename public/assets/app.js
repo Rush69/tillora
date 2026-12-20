@@ -225,6 +225,7 @@ function combo(input,list,source,onPick,extra){
   function close(){list.hidden=true;input.setAttribute("aria-expanded","false");}
   function render(){
     const q=input.value.trim().toLowerCase();
+    if(!q){items=[];list.innerHTML="";close();return;}
     items=source().filter(x=>(x.name+" "+x.code).toLowerCase().includes(q)).slice(0,6);
     sel=0;
     list.innerHTML=items.map((x,i)=>`<button type="button" role="option" data-i="${i}" class="${i===sel?"sel":""}">
@@ -247,7 +248,7 @@ function combo(input,list,source,onPick,extra){
     else if(e.key==="Enter"){e.preventDefault();
       if(items[sel])pick(items[sel]);
       else if(extra&&input.value.trim()){close();extra(input.value.trim());}
-      else onPick(null);}
+      else if(input.value.trim())onPick(null);}
     else if(e.key==="Escape")close();
   });
   return{close};
