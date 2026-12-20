@@ -470,3 +470,27 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
   .report-actions{min-width:0;width:100%}
   .report-action{flex:0 0 38%;min-width:96px;min-height:44px;padding:9px 12px}
 }
+
+/* --- Gemini 9.2 + Batalkan 8.8: Struk seragam, popup ringkas, alasan terlihat --- */
+/* Baris dibatalkan tidak lagi memudarkan seluruh kartu: tombol Struk tetap
+   soft hijau yang sama seperti baris lunas, data lama saja yang redup. */
+.voided{opacity:1;text-decoration:none}
+table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){opacity:.55;text-decoration:line-through}
+.tape-row.voided>*{opacity:.55}
+.report-action.receipt-action{background:#DDF0E3;border:1px solid #8FB89C;color:var(--primary);opacity:1}
+.report-action.receipt-action:hover{background:#CDE8D6}
+.void-reason{display:block;margin-top:3px;color:#B91C1C;font-size:12px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.void-summary{margin:8px 0 6px;padding:10px 12px;border:1px solid var(--hairline);border-radius:var(--r);background:var(--canvas);font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.void-card .hint{margin:0 0 4px}
+.required{color:var(--error);font-weight:800}
+.void-reason-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.void-reason-chip{min-height:40px;padding:8px 13px;border:1px solid var(--hairline);border-radius:var(--pill);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.void-reason-chip:hover{border-color:#cfc9bd}
+.void-reason-chip.on{background:#FEE2E2;border-color:#FCA5A5;color:#991B1B}
+.void-reason-chip:focus-visible{outline:3px solid rgba(185,28,28,.22);outline-offset:2px}
+.void-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.void-actions .btn{width:100%;min-height:48px;padding:10px 8px}
+@media(max-width:760px){
+  .void-actions{gap:8px}
+  .void-reason-chip{flex:1 1 auto}
+}

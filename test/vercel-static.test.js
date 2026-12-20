@@ -370,8 +370,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.equal(dBrowser.customer.name,"Ibu Rina");
   assert.equal(localParser.parseTransaction("999 kopi susu", cat).items[0].qty,24);
   // batal transaksi: stok dikembalikan sekali, dialog menjanjikan itu
-  assert.ok(html.includes("Stok menu dikembalikan ke Data setelah pesanan dibatalkan."));
-  assert.ok(app.includes("Stok menu dikembalikan.`"));
+  assert.ok(html.includes("Stok menu akan dikembalikan ke Data."));
+  assert.ok(app.includes("${target.customer} · ${target.method} · ${rp(target.total)}"));
   assert.ok(app.includes("if(!tx.stockRestored)"));
   assert.ok(app.includes("prod.stock=(prod.stock??0)+i.qty"));
   assert.ok(app.includes("tx.stockRestored=true"));
@@ -566,4 +566,44 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Mode lokal + ikon lampu/gra
   // tetap jauh + target aman mobile 44px
   assert.ok(css.includes("table.report-table td.report-actions{justify-content:space-between;gap:36px"));
   assert.ok(css.includes(".report-action{flex:0 0 38%;min-width:96px;min-height:44px;padding:9px 12px}"));
+});
+
+test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Shift pagi, invoice seed kronologis, popup ringkas + chip + alasan tampil", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // Struk semua baris soft hijau sama; baris void tidak memudarkan tombol
+  assert.ok(css.includes(".voided{opacity:1;text-decoration:none}"));
+  assert.ok(css.includes('table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){opacity:.55'));
+  assert.ok(css.includes(".report-action.receipt-action{background:#DDF0E3;border:1px solid #8FB89C;color:var(--primary);opacity:1}"));
+  // struk tidak dobel Kasir: Kasir; login generik jadi Shift pagi
+  assert.ok(app.includes('user:"Shift pagi"'));
+  assert.ok(app.includes('kasirRaw.toLowerCase()==="kasir"'));
+  assert.ok(app.includes('?"Shift pagi":kasirRaw.charAt(0).toUpperCase()'));
+  // invoice seed diberi nomor sesudah tanggal diurutkan; data lama dinomori ulang
+  assert.ok(app.includes("tx.sort((a,b)=>a.date.localeCompare(b.date));"));
+  assert.ok(app.includes('tx.forEach((x,i)=>{x.id="INV-"+String(4100+i);});'));
+  assert.ok(app.includes("return num>=4100&&num<=4113;"));
+  assert.ok(app.includes("[...seedTx].sort((a,b)=>String(a.date).localeCompare(String(b.date)))"));
+  assert.ok(app.includes(".forEach((x,i)=>{x.id=seedIds[i];});"));
+  // popup copy tidak dobel + ringkasan pelanggan/bayar/total
+  assert.ok(app.includes('$("#void-text").textContent=`${target.id} · ${target.customer} · ${target.method} · ${rp(target.total)}`;'));
+  assert.ok(!app.includes("Batalkan pesanan ${target.id} senilai"));
+  assert.ok(html.includes('<p class="hint">Stok menu akan dikembalikan ke Data.</p>'));
+  assert.ok(!html.includes("Stok menu dikembalikan ke Data setelah pesanan dibatalkan."));
+  // Alasan batal wajib bertanda * + chip cepat yang mengisi input
+  assert.ok(html.includes('Alasan batal <span class="required" aria-hidden="true">*</span>'));
+  assert.ok(html.includes('id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off" required aria-required="true"'));
+  for(const reason of ["Salah input","Pelanggan batal","Uji coba"])
+    assert.ok(html.includes(`data-void-reason="${reason}"`));
+  assert.ok(app.includes('$("#void-reason").value=b.dataset.voidReason;'));
+  assert.ok(app.includes('b.setAttribute("aria-pressed",on)'));
+  // tombol popup 50:50
+  assert.ok(css.includes(".void-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}"));
+  assert.ok(css.includes(".void-actions .btn{width:100%;min-height:48px"));
+  // alasan tampil di kartu Laporan + struk dibatalkan (HTML dan teks bagikan)
+  assert.ok(app.includes('<small class="void-reason">Alasan: ${escHtml(x.voidReason)}</small>'));
+  assert.ok(app.includes('`Alasan batal: ${tx.voidReason}`'));
+  assert.ok(app.includes('Alasan batal: ${escHtml(tx.voidReason)}'));
+  assert.ok(css.includes(".void-reason{display:block;"));
 });

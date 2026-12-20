@@ -243,9 +243,14 @@
 <div id="void-modal" class="palette void-modal" hidden role="dialog" aria-modal="true" aria-labelledby="void-title">
   <div class="palette-card void-card">
     <h2 id="void-title">Batalkan pesanan?</h2>
-    <p id="void-text" class="muted"></p>
-    <p class="hint">Stok menu dikembalikan ke Data setelah pesanan dibatalkan.</p>
-    <label>Alasan batal<input id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off"></label>
+    <p id="void-text" class="void-summary"></p>
+    <p class="hint">Stok menu akan dikembalikan ke Data.</p>
+    <label>Alasan batal <span class="required" aria-hidden="true">*</span><input id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off" required aria-required="true"></label>
+    <div class="void-reason-chips" aria-label="Pilihan alasan cepat">
+      <button type="button" class="void-reason-chip" data-void-reason="Salah input" aria-pressed="false">Salah input</button>
+      <button type="button" class="void-reason-chip" data-void-reason="Pelanggan batal" aria-pressed="false">Pelanggan batal</button>
+      <button type="button" class="void-reason-chip" data-void-reason="Uji coba" aria-pressed="false">Uji coba</button>
+    </div>
     <p class="field-error" id="void-error" role="alert" hidden>Alasan wajib diisi dulu ya.</p>
     <div class="void-actions">
       <button type="button" class="btn" id="void-cancel">Tidak jadi</button>

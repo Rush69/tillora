@@ -77,8 +77,11 @@ function seed(){
     const items=[{name:a.name,code:a.code,qty:qa,price:a.price},{name:b.name,code:b.code,qty:1,price:b.price}];
     const subtotal=items.reduce((sum,x)=>sum+x.qty*x.price,0);
     const discount=cust.type==="Member"?Math.round(subtotal*.05):0;
-    tx.push({id:"INV-"+String(4100+i),date:d.toISOString(),customer:cust.name,method:i%3?"QRIS":"Tunai",
-      items,subtotal,discount,total:subtotal-discount,status:"lunas",user:"kasir"});}
+    tx.push({date:d.toISOString(),customer:cust.name,method:i%3?"QRIS":"Tunai",
+      items,subtotal,discount,total:subtotal-discount,status:"lunas",user:"Shift pagi"});}
+  /* Nomor invoice seed selalu kronologis: urutkan tanggal dulu, baru beri nomor. */
+  tx.sort((a,b)=>a.date.localeCompare(b.date));
+  tx.forEach((x,i)=>{x.id="INV-"+String(4100+i);});
   return {
     customers:SEED_CUSTOMERS.map(x=>({...x})),
     products:MENU.map(x=>({...x})),
@@ -113,6 +116,19 @@ if(Array.isArray(S.customers)&&Array.isArray(S.transactions)){
       x.total=x.subtotal-x.discount;
     }
   }
+  /* Invoice seed lama (INV-4100..4113) dinomori ulang mengikuti urutan tanggal,
+     jadi daftar Laporan/Beranda tidak terlihat loncat-loncat. Transaksi buatan
+     kasir di atas rentang seed tidak disentuh. */
+  const seedTx=S.transactions.filter(x=>{
+    const num=parseInt(String(x.id).replace(/\D/g,""),10);
+    return num>=4100&&num<=4113;
+  });
+  const seedIds=seedTx.map(x=>x.id).sort();
+  [...seedTx].sort((a,b)=>String(a.date).localeCompare(String(b.date)))
+    .forEach((x,i)=>{x.id=seedIds[i];});
+  const maxSeq=S.transactions.reduce((max,x)=>
+    Math.max(max,parseInt(String(x.id).replace(/\D/g,""),10)||0),4113);
+  if(!(S.seq>=maxSeq))S.seq=maxSeq;
 }
 /* Demo cafe: bersihkan non-cafe, lengkapi menu baru di data lokal lama. */
 if(Array.isArray(S.products)){
@@ -386,8 +402,10 @@ function receiptData(tx){
   const tunai=tx.method==="Tunai";
   const cash=tunai?(tx.cash>0?tx.cash:tx.total):0;
   const change=tunai?Math.max(0,tx.change??(cash-tx.total)):0;
-  const kasirRaw=String(tx.user||"Kasir").trim()||"Kasir";
-  const kasir=kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
+  const kasirRaw=String(tx.user||"").trim();
+  /* Login demo generik tidak tampil dobel "Kasir: Kasir" di struk. */
+  const kasir=!kasirRaw||kasirRaw.toLowerCase()==="kasir"
+    ?"Shift pagi":kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
   return{sub,disc,tunai,cash,change,kasir,status:tx.status==="void"?"DIBATALKAN":"LUNAS"};
 }
 function receiptText(tx){
@@ -726,8 +744,8 @@ function renderReport(){
     :'<div class="empty">Belum ada penjualan untuk ditampilkan di grafik.</div>';
   $("#report-table").innerHTML=rows.length?`<table class="report-table"><thead><tr><th>No. struk</th><th>Tanggal</th><th>Pelanggan</th><th>Cara bayar</th><th>Total</th><th>Status</th><th></th></tr></thead>
     <tbody>${rows.map(x=>`<tr class="${x.status==="void"?"voided":""}"><td class="mono nowrap-cell" data-label="No. struk">${x.id}</td>
-      <td class="nowrap-cell" data-label="Tanggal">${fmtDateTime(x.date)} WIB</td><td data-label="Pelanggan">${x.customer}</td>
-      <td data-label="Cara bayar">${x.method}</td><td class="num nowrap-cell" data-label="Total">${rp(x.total)}</td><td data-label="Status">${x.status==="void"?"Dibatalkan":"Lunas"}</td>
+      <td class="nowrap-cell" data-label="Tanggal">${fmtDateTime(x.date)} WIB</td><td data-label="Pelanggan">${escHtml(x.customer)}</td>
+      <td data-label="Cara bayar">${x.method}</td><td class="num nowrap-cell" data-label="Total">${rp(x.total)}</td><td data-label="Status">${x.status==="void"?`Dibatalkan${x.voidReason?`<small class="void-reason">Alasan: ${escHtml(x.voidReason)}</small>`:""}`:"Lunas"}</td>
       <td class="report-actions" data-label=""><button type="button" class="report-action receipt-action" data-receipt="${x.id}" aria-label="Lihat struk ${x.id}">Struk</button>${x.status==="lunas"?`<button type="button" class="report-action void-action" data-void="${x.id}" aria-label="Batalkan pesanan ${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td data-label="Total lunas" colspan="4"><strong>Total lunas (${lunas.length} pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
@@ -740,10 +758,23 @@ let voidTargetId=null;
 function openVoid(id){
   const target=S.transactions.find(x=>x.id===id);if(!target)return;
   voidTargetId=id;
-  $("#void-text").textContent=`Batalkan pesanan ${target.id} senilai ${rp(target.total)}? Stok menu dikembalikan.`;
+  /* Copy tidak dobel: judul sudah bertanya, isi cukup ringkasan + stok sekali. */
+  $("#void-text").textContent=`${target.id} · ${target.customer} · ${target.method} · ${rp(target.total)}`;
   $("#void-reason").value="";$("#void-error").hidden=true;
+  $$("[data-void-reason]").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false");});
   $("#void-modal").hidden=false;$("#void-reason").focus();
 }
+$$("[data-void-reason]").forEach(b=>b.onclick=()=>{
+  $("#void-reason").value=b.dataset.voidReason;$("#void-error").hidden=true;
+  $$("[data-void-reason]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});
+  $("#void-reason").focus();
+});
+$("#void-reason").addEventListener("input",()=>{
+  const value=$("#void-reason").value.trim();
+  $$("[data-void-reason]").forEach(b=>{const on=b.dataset.voidReason===value;
+    b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
+  if(value)$("#void-error").hidden=true;
+});
 function closeVoid(){$("#void-modal").hidden=true;voidTargetId=null;}
 $("#void-cancel").onclick=closeVoid;
 $("#void-modal").addEventListener("click",e=>{if(e.target.id==="void-modal")closeVoid();});
