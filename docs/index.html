@@ -85,7 +85,10 @@
             <select id="m-type"><option value="customer">Pelanggan</option><option value="product">Produk</option></select></label>
           <label>Nama *<input id="m-name" required placeholder="cth. Ibu Rina / Kopi Susu"></label>
           <label><span id="m-code-label">Telepon / kode</span><input id="m-code" placeholder="08… / BRV-001"></label>
-          <label><span id="m-cat-label">Kategori / tipe</span><input id="m-cat" placeholder="Member / Bakery" value="Umum"></label>
+          <div class="field"><span id="m-cat-label">Kategori pelanggan</span>
+            <input type="hidden" id="m-cat" value="Umum">
+            <div class="segmented" id="m-cat-seg" role="radiogroup" aria-labelledby="m-cat-label"></div>
+          </div>
           <label id="m-price-wrap" hidden>Harga (Rp)<input id="m-price" type="number" min="0" step="500" placeholder="18000"></label>
           <button type="button" class="linklike" id="m-details-btn" aria-expanded="false">Show details</button>
           <div id="m-details" hidden>
@@ -126,7 +129,7 @@
             <strong>Pelanggan baru</strong>
             <input id="ic-name" aria-label="Nama pelanggan baru" placeholder="Nama *">
             <input id="ic-phone" aria-label="Telepon" placeholder="Telepon">
-            <input id="ic-type" aria-label="Tipe" placeholder="Tipe" value="Umum">
+            <select id="ic-type" aria-label="Kategori pelanggan"><option>Umum</option><option>Member</option></select>
             <button class="btn primary" type="submit">Tambah</button>
             <button class="btn" type="button" id="ic-cancel">Batal</button>
           </form>

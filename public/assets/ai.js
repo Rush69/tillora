@@ -88,6 +88,7 @@ if(masterForm) masterForm.onsubmit = async e => {
     $ai("#m-name").value = d.name || "";
     $ai("#m-code").value = d.code || "";
     $ai("#m-cat").value = d.type || "Umum";
+    if(window.TL&&TL.renderCatSeg) TL.renderCatSeg();
     if(d.kind === "product") $ai("#m-price").value = d.price || "";
     $ai("#m-name").focus();
   }catch(err){ meta.textContent = "AI gagal: "+err.message; }

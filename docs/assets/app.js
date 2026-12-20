@@ -133,12 +133,23 @@ $("#dash-command").onsubmit=e=>{
 };
 
 /* ---------- master ---------- */
+const CAT_OPTIONS={customer:["Umum","Member"],product:["Minuman","Bakery","Makanan Ringan"]};
+function renderCatSeg(){
+  const prod=$("#m-type").value==="product";
+  const opts=CAT_OPTIONS[prod?"product":"customer"];
+  if(!opts.includes($("#m-cat").value))$("#m-cat").value=opts[0];
+  $("#m-cat-label").textContent=prod?"Kategori produk":"Kategori pelanggan";
+  $("#m-cat-seg").innerHTML=opts.map(o=>
+    `<button type="button" role="radio" data-cat="${o}" class="${o===$("#m-cat").value?"on":""}" aria-checked="${o===$("#m-cat").value}">${o}</button>`).join("");
+  $$("#m-cat-seg [data-cat]").forEach(b=>b.onclick=()=>{$("#m-cat").value=b.dataset.cat;renderCatSeg();});
+}
 $("#m-type").onchange=e=>{
   const prod=e.target.value==="product";
   $("#m-price-wrap").hidden=!prod;
   $("#m-code-label").textContent=prod?"Kode produk":"Telepon / kode";
-  $("#m-cat-label").textContent=prod?"Kategori":"Kategori / tipe";
+  renderCatSeg();
 };
+renderCatSeg();
 $("#m-details-btn").onclick=()=>{
   const d=$("#m-details"),open=d.hidden;d.hidden=!open;
   $("#m-details-btn").textContent=open?"Hide details":"Show details";
@@ -156,7 +167,7 @@ $("#master-form").onsubmit=e=>{
     name,code:code||"—",type:$("#m-cat").value.trim()||"Umum",
     email:$("#m-email").value,address:$("#m-address").value,note:$("#m-note").value};
   if(type==="product")rec.price=+$("#m-price").value||0;
-  list.push(rec);save();e.target.reset();$("#m-cat").value="Umum";renderMaster();
+  list.push(rec);save();e.target.reset();renderCatSeg();renderMaster();
   toast(`${name} tersimpan.`,()=>{const i=list.indexOf(rec);if(i>-1)list.splice(i,1);save();renderMaster();});
 };
 $("#master-search").oninput=renderMaster;
@@ -195,7 +206,14 @@ function addItem(p){
   else S.draft.items.push({code:p.code,name:p.name,qty:1,price:p.price,masterPrice:p.price,edited:false});
   autosave();renderTicket(p.code);
 }
+function hideReceipt(){
+  const receipt=$("#receipt");
+  receipt.hidden=true;receipt.textContent="";receipt.classList.remove("tear");
+}
 function renderTicket(feedCode){
+  /* Transaksi baru dimulai (draft ada item) → struk LUNAS lama hilang.
+     Struk hanya tampil lagi setelah Bayar transaksi ini (pay()). */
+  if(S.draft.items.length)hideReceipt();
   const box=$("#ticket-items");
   $("#ticket-empty").hidden=S.draft.items.length>0;
   box.innerHTML=S.draft.items.map((i,idx)=>`<div class="t-item ${feedCode===i.code?"feed":""}">
@@ -422,4 +440,4 @@ document.addEventListener("keydown",e=>{
 if(S.user)enter();
 
 /* hook untuk AI copilot (assets/ai.js) */
-window.TL={get S(){return S;},save,renderTicket,autosave,go,toast,reportRows,renderMaster};
+window.TL={get S(){return S;},save,renderTicket,autosave,go,toast,reportRows,renderMaster,renderCatSeg};
