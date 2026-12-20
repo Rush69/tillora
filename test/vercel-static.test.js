@@ -499,8 +499,8 @@ test("Gemini 8.4 struk: tunai+kembali selalu, LUNAS, tahun, Kasir kapital, subto
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   // tunai lama tanpa nominal dianggap pas: Tunai + Kembali selalu tampil
   assert.ok(app.includes('const cash=tunai?(tx.cash>0?tx.cash:tx.total):0;'));
-  assert.ok(app.includes('...(tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[])'));
-  assert.ok(app.includes('+(tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")'));
+  assert.ok(app.includes(':tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[])'));
+  assert.ok(app.includes(':tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")'));
   // status LUNAS/DIBATALKAN + tahun + Kasir kapital
   assert.ok(app.includes('status:tx.status==="void"?"DIBATALKAN":"LUNAS"'));
   assert.ok(app.includes('year:"numeric",hour:"2-digit"'));
@@ -665,4 +665,42 @@ test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasi
   assert.ok(app.includes('${x.method}${x.status==="void"?" · Dibatalkan":""}'));
   assert.ok(css.includes(".tape-row.voided .tape-total{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}"));
   assert.ok(css.includes(".tape-row.voided .method-badge{opacity:1;background:#FEF2F2"));
+});
+
+test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dikembalikan, tombol outline, Mode lokal tidak dobel, tombol Perbarui", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  const parser = fs.readFileSync(path.join(__dirname,"../lib/parser.js"),"utf8");
+  const localParserSrc = fs.readFileSync(path.join(__dirname,"../public/assets/local-parser.js"),"utf8");
+  // penutup struk batal bukan "Terima kasih" tapi bukan bukti pembayaran (HTML + teks bagikan)
+  assert.ok(app.includes('tx.status==="void"?"Struk ini bukan bukti pembayaran.":"Terima kasih."'));
+  assert.ok(app.includes('class="receipt-void-footer">Struk ini bukan bukti pembayaran.</div>'));
+  assert.ok(css.includes(".receipt-void-footer{text-align:center;color:#991B1B;font-weight:800"));
+  // alasan batal merah
+  assert.ok(css.includes(".receipt-void-reason{margin-top:8px;padding:8px 10px;border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#991B1B;font-weight:700"));
+  // tunai dikembalikan sebesar total, menggantikan Tunai/Kembali (HTML + teks)
+  assert.ok(app.includes('row("Tunai dikembalikan",rp(tx.total))'));
+  assert.ok(app.includes('row("Tunai dikembalikan",rp(tx.total),"receipt-refund")'));
+  assert.ok(css.includes(".receipt-refund{font-weight:800;color:#991B1B}"));
+  // tombol outline saat batal, Bagikan hijau hanya struk lunas
+  assert.ok(app.includes('$("#receipt-share").classList.toggle("primary",!voided);'));
+  assert.ok(app.includes('document.querySelector(".receipt-actions").classList.toggle("void",voided);'));
+  assert.ok(css.includes(".receipt-actions.void .btn{background:var(--surface);border:1.5px solid #D6A3A3;color:#991B1B}"));
+  // ringkasan: badge Mode lokal tidak diulang meta, tombol jadi Perbarui sesudah dimuat
+  const insightHandler = ai.slice(ai.indexOf("const insightBtn"));
+  assert.ok(!insightHandler.includes("meta.textContent = aiMetaText(d);"));
+  assert.ok(insightHandler.includes('meta.textContent = "berdasarkan periode ini";'));
+  assert.ok(insightHandler.includes('insightBtn.textContent = "Perbarui ringkasan";'));
+  assert.ok(insightHandler.includes("favorites: TL.FREQUENT || []"));
+  assert.ok(app.includes('const btn=$("#ai-insight-btn");if(btn)btn.textContent="Lihat ringkasan";'));
+  assert.ok(app.includes("overStockItems,FREQUENT};"));
+  // insight lokal server + browser sama: (5 terjual), favorit hanya belum favorit, pendamping konkret stok aman
+  for(const src of [parser, localParserSrc]){
+    assert.ok(src.includes("(${q} terjual)"));
+    assert.ok(src.includes("belum di Menu favorit, tampilkan di sana biar cepat dipilih."));
+    assert.ok(src.includes("semuanya sudah di Menu favorit."));
+    assert.ok(src.includes("stok ${companion.name} aman (sisa ${companion.stock})"));
+    assert.ok(!src.includes("dengan menu pendamping saat cafe"));
+  }
 });

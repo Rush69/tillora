@@ -148,12 +148,43 @@ function localInsight(data){
     .map(p=>({ name:p.name, stock:p.stock }));
   const avg = lunas.length ? Math.round(omzet/lunas.length) : 0;
   const insights = [];
-  if(top.length) insights.push({ title:"Menu paling laris", body:`${top.map(([n,q])=>`${n} (${q})`).join(", ")}. Jaga stok & tampilkan di Menu favorit.` });
+  /* Gemini: angka laris ditulis "(5 terjual)", saran Menu favorit hanya
+     untuk menu yang BELUM favorit, promo menyebut pendamping konkret
+     yang stoknya aman (bukan "menu pendamping" generik). */
+  const byName = new Map(products.map(p=>[p.name,p]));
+  const favoriteCodes = new Set((data && data.favorites) || []);
+  const isFavorite = name => { const p = byName.get(name); return !!(p && favoriteCodes.has(p.code)); };
+  if(top.length){
+    const belumFavorit = top.filter(([n])=>!isFavorite(n)).map(([n])=>n);
+    const favNote = !favoriteCodes.size
+      ? "Jaga stoknya."
+      : belumFavorit.length
+        ? `Jaga stoknya. ${belumFavorit.join(", ")} belum di Menu favorit, tampilkan di sana biar cepat dipilih.`
+        : "Jaga stoknya, semuanya sudah di Menu favorit.";
+    insights.push({ title:"Menu paling laris",
+      body:`${top.map(([n,q])=>`${n} (${q} terjual)`).join(", ")}. ${favNote}` });
+  }
   if(lowStock.length) insights.push({ title:"Stok mulai habis", body:lowStock.map(p=>`${p.name} sisa ${p.stock}`).join(", ")+". Siapkan stok lagi sebelum kehabisan." });
   else insights.push({ title:"Stok aman", body:"Di data contoh ini belum ada stok yang menipis." });
-  insights.push({ title:"Ide promo", body: top.length
-    ? `Coba paket ${top[0][0]} dengan menu pendamping saat cafe lagi sepi. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
-    : "Penjualan masih terlalu sedikit untuk memberi saran promo." });
+  /* Jangkar promo: menu laris yang stoknya masih aman (>5) kalau ada;
+     pendamping: menu lain yang juga laku dan stoknya aman (>=10),
+     supaya promo tidak mendorong menu yang hampir habis. */
+  const stockOf = name => { const p = byName.get(name); return p && typeof p.stock==="number" ? p.stock : null; };
+  const anchor = (top.find(([n])=>(stockOf(n) ?? 0) > 5) || top[0] || [])[0];
+  const companionPool = products
+    .filter(p=>p.name!==anchor && typeof p.stock==="number" && p.stock>=10);
+  /* Pendamping jangan menu receh (air mineral): utamakan harga >= Rp10rb
+     kalau ada, lalu yang juga laku, lalu stok terbesar. */
+  const companion = (companionPool.filter(p=>(p.price||0)>=10000).length
+      ? companionPool.filter(p=>(p.price||0)>=10000) : companionPool)
+    .sort((a,b)=>((sold[b.name]||0)-(sold[a.name]||0)) || (b.stock-a.stock))[0]
+    || products.filter(p=>p.name!==anchor && typeof p.stock==="number" && p.stock>5)
+      .sort((a,b)=>b.stock-a.stock)[0];
+  insights.push({ title:"Ide promo", body: top.length && companion
+    ? `Coba paket ${anchor} + ${companion.name} saat cafe lagi sepi, stok ${companion.name} aman (sisa ${companion.stock}). Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
+    : top.length
+      ? `Stok menu pendamping lagi tipis, tahan dulu promo paket ${anchor}. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
+      : "Penjualan masih terlalu sedikit untuk memberi saran promo." });
   return { omzet, transactions:lunas.length, average:avg, topProducts:top.map(([name,qty])=>({name,qty})), lowStock, insights };
 }
 

@@ -298,13 +298,18 @@ const insightBtn = $ai("#ai-insight-btn");
 if(insightBtn) insightBtn.onclick = async () => {
   const meta = $ai("#ai-insight-meta"), list = $ai("#ai-insight-list");
   meta.textContent = "Lagi melihat penjualan…";
+  insightBtn.disabled = true;
   list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
   try{
     const d = await aiPost("/api/ai/insight",
-      { transactions: TL.reportRows(), products: TL.S.products });
-    meta.textContent = aiMetaText(d);
+      { transactions: TL.reportRows(), products: TL.S.products, favorites: TL.FREQUENT || [] });
+    /* Badge di judul sudah bilang Mode lokal/AI Nebius: meta tidak
+       mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
+    meta.textContent = "berdasarkan periode ini";
     list.innerHTML = (d.insights||[]).map(i =>
       `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
       || '<p class="hint">Belum ada ringkasan untuk periode ini.</p>';
+    insightBtn.textContent = "Perbarui ringkasan";
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; list.innerHTML='<p class="hint">Ringkasan belum bisa dimuat. Coba lagi sebentar ya.</p>'; }
+  insightBtn.disabled = false;
 };

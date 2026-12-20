@@ -517,3 +517,11 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
    badge Dibatalkan tetap terbaca jelas. */
 .tape-row.voided .tape-total{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}
 .tape-row.voided .method-badge{opacity:1;background:#FEF2F2;border-color:#FECACA;color:#991B1B}
+
+/* --- Gemini struk batal + ringkasan: penutup bukan bukti bayar,
+   alasan merah, tunai dikembalikan, tombol outline --- */
+.receipt-void-footer{text-align:center;color:#991B1B;font-weight:800;font-size:13.5px}
+.receipt-refund{font-weight:800;color:#991B1B}
+.receipt-actions.void .btn{background:var(--surface);border:1.5px solid #D6A3A3;color:#991B1B}
+.receipt-actions.void .btn:hover{background:#FEF2F2;border-color:#FCA5A5}
+@media print{.receipt-void-footer{color:#991B1B}}

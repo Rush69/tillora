@@ -427,10 +427,13 @@ function receiptText(tx){
     rule,
     ...(disc>0?[row("Subtotal",rp(sub)),row("Diskon member 5%","−"+rp(disc))]:[]),
     row("TOTAL",rp(tx.total)),
-    ...(tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[]),
+    /* Batal + tunai: uangnya dikembalikan sebesar total, bukan
+       "Tunai/Kembali" seolah pembayaran masih berlaku. */
+    ...(tx.status==="void"&&tunai?[row("Tunai dikembalikan",rp(tx.total))]
+      :tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[]),
     ...(tx.status==="void"?[`Alasan batal: ${tx.voidReason||"tidak dicatat"}`]:[]),
     rule,
-    "Terima kasih."
+    tx.status==="void"?"Struk ini bukan bukti pembayaran.":"Terima kasih."
   ].join("\n");
 }
 function receiptHTML(tx){
@@ -444,10 +447,13 @@ function receiptHTML(tx){
     +`<div class="receipt-rule" aria-hidden="true"></div>`
     +(disc>0?row("Subtotal",rp(sub))+row("Diskon member 5%","−"+rp(disc)):"")
     +row("TOTAL",rp(tx.total),"receipt-total")
-    +(tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")
+    +(tx.status==="void"&&tunai?row("Tunai dikembalikan",rp(tx.total),"receipt-refund")
+      :tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")
     +(tx.status==="void"?`<div class="receipt-note receipt-void-reason">Alasan batal: ${escHtml(tx.voidReason||"tidak dicatat")}</div>`:"")
     +`<div class="receipt-rule" aria-hidden="true"></div>`
-    +`<div class="receipt-thanks">Terima kasih.</div>`;
+    +(tx.status==="void"
+      ?`<div class="receipt-void-footer">Struk ini bukan bukti pembayaran.</div>`
+      :`<div class="receipt-thanks">Terima kasih.</div>`);
 }
 function openReceipt(id){
   const tx=S.transactions.find(x=>x.id===id);if(!tx)return;
@@ -455,6 +461,11 @@ function openReceipt(id){
   /* Judul modal cukup "Struk": nomor + Tillora ada di badan struk, tidak dobel. */
   $("#receipt-modal-title").textContent="Struk";
   $("#receipt-modal-text").innerHTML=receiptHTML(tx);
+  /* Struk batal: semua tombol outline, Bagikan tidak hijau solid
+     seolah struk lunas yang layak dibagikan sebagai bukti bayar. */
+  const voided=tx.status==="void";
+  $("#receipt-share").classList.toggle("primary",!voided);
+  document.querySelector(".receipt-actions").classList.toggle("void",voided);
   $("#receipt-modal").hidden=false;$("#receipt-x").focus();
 }
 function closeReceipt(){$("#receipt-modal").hidden=true;receiptModalId=null;}
@@ -479,6 +490,7 @@ function resetInsight(){
   if(list&&list.querySelector(".insight")){
     list.innerHTML='<p class="hint">Data penjualan berubah. Tekan Lihat ringkasan untuk ringkasan terbaru pada periode ini.</p>';
     if(meta)meta.textContent="menu laris, stok, dan ide promo";
+    const btn=$("#ai-insight-btn");if(btn)btn.textContent="Lihat ringkasan";
   }
 }
 function renderTicket(feedCode){
@@ -873,4 +885,4 @@ document.addEventListener("keydown",e=>{
 if(S.user)enter();
 
 /* hook untuk AI copilot (assets/ai.js) */
-window.TL={get S(){return S;},save,renderTicket,renderFrequent,autosave,go,toast,reportRows,renderMaster,renderCatSeg,openReceipt,overStockItems};
+window.TL={get S(){return S;},save,renderTicket,renderFrequent,autosave,go,toast,reportRows,renderMaster,renderCatSeg,openReceipt,overStockItems,FREQUENT};
