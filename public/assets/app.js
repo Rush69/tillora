@@ -312,7 +312,7 @@ function renderMaster(){
     ${cust.length?`<table class="master-table"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Jenis</th></tr></thead><tbody>${cust.map(c=>row(c,"customer")).join("")}</tbody></table>`:'<div class="empty">Pelanggan tidak ditemukan.</div>'}
     <h3>Menu (${prod.length})</h3>
     ${prod.length?`<table class="master-table"><thead><tr><th>Nama</th><th>Kode</th><th>Jenis menu</th><th>Harga · Stok</th></tr></thead><tbody>${prod.map(p=>row(p,"product")).join("")}</tbody></table>`:'<div class="empty">Menu tidak ditemukan.</div>'}
-    <p class="hint">Nama dan stok bisa langsung diubah. Indikator ✓ Tersimpan muncul setelah perubahan disimpan. Tekan Foto untuk ganti foto menu.</p>`;
+`;
   $$("[data-photo]").forEach(b=>b.onclick=()=>{editingPhotoId=b.dataset.photo;$("#master-photo-file").click();});
   $$("[data-stock]").forEach(inp=>inp.onchange=()=>{
     const rec=S.products.find(x=>x.id===inp.dataset.stock);
@@ -363,7 +363,7 @@ function renderTicket(feedCode){
   box.innerHTML=S.draft.items.map((i,idx)=>{const prod=S.products.find(p=>p.code===i.code),img=prod&&cafeImage(prod);
     return `<div class="t-item ${feedCode===i.code?"feed":""}">
     ${img?`<img class="t-thumb" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="t-thumb-empty"></span>'}
-    <div><span class="name">${i.name}</span><span class="code">${i.code}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span></div>
+    <div><span class="name">${i.name}</span><span class="code">${i.code}${prod&&i.qty>(prod.stock??0)?` <span class="badge stock-warn">Stok cuma ${prod.stock??0}</span>`:""}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span></div>
     <div class="qty"><button data-dec="${idx}" aria-label="Kurangi">−</button>
       <input data-qty="${idx}" type="number" min="1" value="${i.qty}" aria-label="Jumlah ${i.name}">
       <button data-inc="${idx}" aria-label="Tambah">+</button></div>
@@ -419,7 +419,7 @@ function renderFrequent(){
     :S.products.filter(p=>p.type===freqCat);
   $("#frequent").innerHTML=(list.length?list.map(p=>`<button class="freq-card" data-freq="${p.code}" aria-label="Tambah ${p.name}, stok ${p.stock??0}${stockNote(p.stock)}">
     ${cafeImage(p)?`<img class="freq-img" src="${cafeImage(p)}" alt="" loading="lazy" onerror="this.remove()">`:""}
-    <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small class="freq-stock ${stockState(p.stock)}">${p.code} · Stok ${p.stock??0}${stockNote(p.stock)}</small><span class="num freq-price">${rp(p.price)}</span></button>`).join("")
+    <span class="plus" aria-hidden="true">+</span><strong>${p.name}</strong><small class="freq-sku mono">${p.code}</small><span class="freq-stock ${stockState(p.stock)}">Stok ${p.stock??0}${(p.stock??0)<=3?" · KRITIS":(p.stock??0)<=5?" · MENIPIS":""}</span><span class="num freq-price">${rp(p.price)}</span></button>`).join("")
     :'<div class="empty">Belum ada menu di kategori ini.</div>');
   $$("[data-freq]").forEach(b=>b.onclick=()=>addItem(S.products.find(p=>p.code===b.dataset.freq)));
 }
@@ -483,6 +483,8 @@ combo($("#item-input"),$("#item-list"),()=>S.products,p=>{
 /* bayar */
 function pay(){
   if(!S.draft.items.length){toast("Pesanannya masih kosong. Pilih menu dulu ya.");$("#item-input").focus();return;}
+  const short=S.draft.items.find(i=>{const p=S.products.find(x=>x.code===i.code);return p&&i.qty>(p.stock??0);});
+  if(short){const p=S.products.find(x=>x.code===short.code);toast(`Stok ${short.name} cuma ${p.stock??0}, pesanan ${short.qty}. Kurangi dulu ya.`);return;}
   const{sub,disc,total}=totals();
   const cash=+$("#cash-in").value||0;
   if(S.draft.method==="Tunai"&&cash>0&&cash<total){toast(`Uangnya masih kurang ${rp(total-cash)}.`);return;}
@@ -555,16 +557,27 @@ function renderReport(){
     <tfoot><tr><td data-label="Total lunas" colspan="4"><strong>Total lunas (${lunas.length} pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
     :'<div class="empty">Belum ada penjualan. Coba waktu lain atau terima pesanan baru.</div>';
-  $$("[data-void]").forEach(b=>b.onclick=()=>{
-    const target=S.transactions.find(x=>x.id===b.dataset.void);
-    if(!confirm(`Batalkan pesanan ${target.id} senilai ${rp(target.total)}?`))return;
-    const reason=prompt("Kenapa pesanan ini dibatalkan? Tulis alasannya ya:");
-    if(!reason)return;
-    const tx=S.transactions.find(x=>x.id===b.dataset.void);
-    tx.status="void";tx.voidReason=reason;tx.voidBy=S.user;tx.voidAt=new Date().toISOString();
-    save();renderReport();toast(`Pesanan ${tx.id} dibatalkan: ${reason}`);
-  });
+  $$("[data-void]").forEach(b=>b.onclick=()=>openVoid(b.dataset.void));
 }
+/* Popup Batalkan: konfirmasi + alasan wajib, tanpa dialog bawaan browser. */
+let voidTargetId=null;
+function openVoid(id){
+  const target=S.transactions.find(x=>x.id===id);if(!target)return;
+  voidTargetId=id;
+  $("#void-text").textContent=`Batalkan pesanan ${target.id} senilai ${rp(target.total)}?`;
+  $("#void-reason").value="";$("#void-error").hidden=true;
+  $("#void-modal").hidden=false;$("#void-reason").focus();
+}
+function closeVoid(){$("#void-modal").hidden=true;voidTargetId=null;}
+$("#void-cancel").onclick=closeVoid;
+$("#void-modal").addEventListener("click",e=>{if(e.target.id==="void-modal")closeVoid();});
+$("#void-confirm").onclick=()=>{
+  const reason=$("#void-reason").value.trim();
+  if(!reason){$("#void-error").hidden=false;$("#void-reason").focus();return;}
+  const tx=S.transactions.find(x=>x.id===voidTargetId);if(!tx)return closeVoid();
+  tx.status="void";tx.voidReason=reason;tx.voidBy=S.user;tx.voidAt=new Date().toISOString();
+  closeVoid();save();renderReport();toast(`Pesanan ${tx.id} dibatalkan: ${reason}`);
+};
 $("#export-csv").onclick=()=>{
   const rows=reportRows(),{from,to}=range();
   const head=[`# Laporan Tillora`,`# Waktu (WIB): ${from} sampai ${to}`,

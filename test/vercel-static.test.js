@@ -199,9 +199,9 @@ test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringk
   assert.ok(app.includes('$("#cash-wrap").hidden=!tunai;$("#change-hint").hidden=!tunai;'));
   // + target besar, kartu bisa ditap
   assert.ok(css.includes(".freq-card .plus{width:40px;height:40px"));
-  // Batalkan: konfirmasi dulu, lalu alasan
-  assert.ok(app.includes("if(!confirm(`Batalkan pesanan ${target.id}"));
-  assert.ok(app.includes('prompt("Kenapa pesanan ini dibatalkan?'));
+  // Batalkan: popup konfirmasi + alasan wajib (pengganti confirm/prompt)
+  assert.ok(app.includes("openVoid(b.dataset.void)"));
+  assert.ok(html.includes('id="void-modal"'));
 });
 
 test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, footer", ()=>{
@@ -229,8 +229,8 @@ test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, foot
   assert.ok(app.includes('class="stock-control ${stockState(stock)}"'));
   assert.ok(app.includes('class="freq-stock ${stockState(p.stock)}"'));
   assert.ok(app.includes("· menipis") && app.includes("· kritis"));
-  assert.ok(css.includes(".stock-control.stock-low,.freq-card small.freq-stock.stock-low{background:#FFEDD5;color:#C2410C"));
-  assert.ok(css.includes(".stock-control.stock-critical,.freq-card small.freq-stock.stock-critical{background:#FEE2E2;color:#B91C1C"));
+  assert.ok(css.includes(".stock-control.stock-low,.freq-card .freq-stock.stock-low{background:#FFEDD5;color:#C2410C"));
+  assert.ok(css.includes(".stock-control.stock-critical,.freq-card .freq-stock.stock-critical{background:#FEE2E2;color:#B91C1C"));
   // search modal: placeholder baru + tombol × hapus/tutup
   assert.ok(html.includes('placeholder="Cari menu atau halaman"'));
   assert.ok(html.includes('id="palette-clear" class="palette-clear" aria-label="Hapus pencarian">×</button>'));
@@ -248,4 +248,49 @@ test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, foot
   // Laporan: footer tanpa sel STATUS kosong
   assert.ok(!app.includes('<td data-label="Status"></td>'));
   assert.ok(app.includes('<td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot>'));
+});
+
+test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, uji stok/tunai/batalkan", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // kartu favorit: SKU baris sendiri, badge Stok/KRITIS terpisah dari SKU
+  assert.ok(app.includes('<small class="freq-sku mono">${p.code}</small>'));
+  assert.ok(app.includes('Stok ${p.stock??0}${(p.stock??0)<=3?" · KRITIS"'));
+  assert.ok(!app.includes('${p.code} · Stok'));
+  assert.ok(css.includes(".freq-sku{display:block"));
+  assert.ok(css.includes(".freq-card .freq-stock{display:inline-block"));
+  // Data: label NAMA berulang hilang di mobile, panduan edit di atas daftar
+  assert.ok(css.includes('table.master-table td[data-label="Nama"]::before{display:none}'));
+  assert.ok(html.indexOf('class="hint master-guide"') < html.indexOf('id="master-list"'));
+  assert.ok(!app.includes("Nama dan stok bisa langsung diubah"));
+  // AI draft stok kurang: peringatan note/toast + badge ticket + Bayar terblokir
+  assert.ok(ai.includes("Kurangi dulu sebelum bayar ya."));
+  assert.ok(app.includes('badge stock-warn">Stok cuma ${prod.stock??0}'));
+  assert.ok(app.includes("Kurangi dulu ya.`);return;"));
+  // tunai kembalian di struk
+  assert.ok(app.includes("Tunai ${rp(cash)} · Kembali ${rp(cash-total)}"));
+  assert.ok(app.includes("Kembalian ${rp(cash-total)}"));
+  // Batalkan popup: konfirmasi + alasan wajib, tanpa confirm/prompt bawaan
+  assert.ok(html.includes('id="void-reason"'));
+  assert.ok(html.includes('id="void-confirm"'));
+  assert.ok(app.includes('$("#void-error").hidden=false'));
+  assert.ok(!app.includes("confirm(`Batalkan"));
+  assert.ok(!app.includes('prompt("Kenapa'));
+});
+
+test("Input suara AI: Web Speech id-ID, tombol mic, fallback jelas", ()=>{
+  const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
+  const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  assert.ok(html.includes('id="ai-voice-btn"'));
+  assert.ok(html.includes('aria-label="Isi pesanan pakai suara"'));
+  assert.ok(ai.includes("window.SpeechRecognition || window.webkitSpeechRecognition"));
+  assert.ok(ai.includes('rec.lang = "id-ID"'));
+  assert.ok(ai.includes("input.value = text.trim();"));
+  assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
+  assert.ok(ai.includes("Browser ini belum mendukung input suara. Ketik pesanan saja ya."));
+  assert.ok(ai.includes("Izin mikrofon ditolak."));
+  assert.ok(css.includes(".voice-btn.listening{"));
 });

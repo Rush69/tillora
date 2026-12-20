@@ -295,11 +295,11 @@ textarea.inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px 
 .stock-control .stock-edit{width:68px}
 .stock-note{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .stock-note:empty{display:none}
-.stock-control.stock-low,.freq-card small.freq-stock.stock-low{background:#FFEDD5;color:#C2410C;border-color:#FDBA74}
-.stock-control.stock-critical,.freq-card small.freq-stock.stock-critical{background:#FEE2E2;color:#B91C1C;border-color:#FCA5A5}
+.stock-control.stock-low,.freq-card .freq-stock.stock-low{background:#FFEDD5;color:#C2410C;border-color:#FDBA74}
+.stock-control.stock-critical,.freq-card .freq-stock.stock-critical{background:#FEE2E2;color:#B91C1C;border-color:#FCA5A5}
 .stock-control.stock-low .stock-edit{border-color:#FB923C;color:#9A3412;font-weight:800}
 .stock-control.stock-critical .stock-edit{border-color:#F87171;color:#991B1B;font-weight:800}
-.freq-card small.freq-stock{width:fit-content;max-width:100%;padding:2px 7px;border:1px solid transparent;border-radius:var(--pill);margin:4px 0 6px;white-space:normal}
+.freq-card .freq-stock{display:inline-block;width:fit-content;max-width:100%;padding:2px 8px;border:1px solid transparent;border-radius:var(--pill);margin:4px 0 6px;white-space:nowrap;font-size:11px;font-weight:800;letter-spacing:.02em}
 .palette-search-row{display:flex;align-items:center;gap:8px}
 .palette-search-row input{flex:1;min-width:0}
 .palette-clear{flex:0 0 42px;width:42px;height:42px;border:1px solid var(--hairline);border-radius:var(--r);background:var(--canvas);color:var(--secondary);font-size:24px;line-height:1;display:grid;place-items:center}
@@ -328,4 +328,30 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
   /* Label HARGA·STOK memakan lebar; harga dan kontrol stok jadi baris penuh. */
   table.master-table td.price-stock-cell::before{display:none}
   table.master-table .price-stock-line{width:100%}
+}
+
+/* --- Gemini 8.6: SKU baris sendiri, badge stok, label NAMA hilang, popup Batalkan --- */
+.freq-card strong{display:block;line-height:1.3}
+.freq-sku{display:block;color:var(--secondary);font-size:11px;margin:2px 0 0;white-space:nowrap}
+.freq-card .freq-price{display:block;font-weight:800}
+.freq-card .freq-stock{background:var(--canvas);color:var(--secondary)}
+.badge.stock-warn{background:#FEE2E2;color:#B91C1C}
+.master-guide{margin:0 0 4px;line-height:1.45}
+.void-card{max-width:420px}
+.void-card h2{margin:0 0 6px;font-size:20px}
+.void-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.btn.danger{background:#B91C1C;border-color:#B91C1C;color:#fff}
+@media(max-width:760px){
+  /* Label NAMA berulang di tiap kartu Data dihapus; nama sudah jelas. */
+  table.master-table td[data-label="Nama"]::before{display:none}
+  table.master-table td[data-label="Nama"]{padding-top:10px}
+}
+
+/* --- Input suara AI (Web Speech API id-ID) --- */
+.voice-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.voice-btn.listening{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+@media(max-width:760px){
+  #ai-tx-form .ai-row{flex-direction:row;flex-wrap:wrap}
+  #ai-tx-form .ai-row input{flex:1 1 100%}
+  #ai-tx-form .ai-row .btn{flex:1;width:auto}
 }

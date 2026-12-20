@@ -114,6 +114,7 @@
         <div class="panel">
           <div class="panel-head"><h2>Pelanggan & menu</h2>
             <input id="master-search" type="search" placeholder="Cari nama/kode…" aria-label="Cari pelanggan atau menu"></div>
+          <p class="hint master-guide">Nama dan stok bisa langsung diubah di daftar bawah. Indikator ✓ Tersimpan muncul setelah perubahan disimpan. Tekan Foto untuk ganti foto menu.</p>
           <div id="master-list"></div>
         </div>
       </div>
@@ -127,6 +128,7 @@
         <form id="ai-tx-form" class="panel ai-panel">
           <div class="ai-head"><strong>✦ Tulis pesanan, AI bantu isi</strong><span class="ai-meta" id="ai-tx-meta">ketik biasa, cek dulu sebelum bayar</span></div>
           <div class="ai-row"><input id="ai-tx-input" placeholder="2 kopi susu, 1 roti buat Bu Rina" autocomplete="off">
+          <button class="btn voice-btn" type="button" id="ai-voice-btn" aria-pressed="false" aria-label="Isi pesanan pakai suara"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="ai-voice-label">Suara</span></button>
           <button class="btn primary" type="submit">Isi pesanan</button></div>
           <p class="hint" id="ai-tx-note">AI cuma bantu isi. Cek dulu sebelum tekan Bayar.</p>
         </form>
@@ -232,6 +234,19 @@
       <button type="button" id="palette-clear" class="palette-clear" aria-label="Hapus pencarian">×</button>
     </div>
     <ul id="palette-list"></ul>
+  </div>
+</div>
+
+<div id="void-modal" class="palette void-modal" hidden role="dialog" aria-modal="true" aria-labelledby="void-title">
+  <div class="palette-card void-card">
+    <h2 id="void-title">Batalkan pesanan?</h2>
+    <p id="void-text" class="muted"></p>
+    <label>Alasan batal<input id="void-reason" placeholder="Contoh: salah input menu" autocomplete="off"></label>
+    <p class="field-error" id="void-error" role="alert" hidden>Alasan wajib diisi dulu ya.</p>
+    <div class="void-actions">
+      <button type="button" class="btn" id="void-cancel">Tidak jadi</button>
+      <button type="button" class="btn danger" id="void-confirm">Ya, batalkan</button>
+    </div>
   </div>
 </div>
 

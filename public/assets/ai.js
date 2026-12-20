@@ -49,6 +49,43 @@ async function refreshAiMode(){
 }
 refreshAiMode();
 
+/* Input suara pesanan: Web Speech API bahasa Indonesia.
+   Hasil ucapan masuk kolom AI; kasir cek dulu, lalu tekan Isi pesanan. */
+const voiceBtn = $ai("#ai-voice-btn");
+if(voiceBtn) voiceBtn.onclick = () => {
+  const note = $ai("#ai-tx-note"), input = $ai("#ai-tx-input"), label = $ai("#ai-voice-label");
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!Recognition){
+    note.textContent = "Browser ini belum mendukung input suara. Ketik pesanan saja ya.";
+    if(window.TL) TL.toast("Input suara belum didukung browser ini. Ketik saja ya.");
+    input.focus(); return;
+  }
+  const rec = new Recognition();
+  rec.lang = "id-ID"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  const reset = () => { voiceBtn.setAttribute("aria-pressed","false"); voiceBtn.classList.remove("listening"); label.textContent = "Suara"; };
+  rec.onstart = () => {
+    voiceBtn.setAttribute("aria-pressed","true"); voiceBtn.classList.add("listening");
+    label.textContent = "Mendengarkan…";
+    note.textContent = "Mendengarkan… bicara pesananmu, contoh: dua kopi susu, satu roti.";
+  };
+  rec.onresult = e => {
+    let text = "";
+    for(const r of e.results) text += r[0].transcript;
+    input.value = text.trim();
+    note.textContent = "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.";
+  };
+  rec.onerror = e => {
+    reset();
+    note.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
+      ? "Izin mikrofon ditolak. Izinkan mikrofon, atau ketik pesanan saja ya."
+      : e.error === "no-speech"
+      ? "Suara belum terdengar. Coba lagi lebih dekat, atau ketik saja ya."
+      : "Input suara lagi bermasalah. Ketik pesanan saja ya.";
+  };
+  rec.onend = reset;
+  try{ rec.start(); }catch{ reset(); note.textContent = "Input suara lagi bermasalah. Ketik pesanan saja ya."; }
+};
+
 const txForm = $ai("#ai-tx-form");
 if(txForm) txForm.onsubmit = async e => {
   e.preventDefault();
@@ -70,7 +107,17 @@ if(txForm) txForm.onsubmit = async e => {
       if(ex) ex.qty += it.qty; else TL.S.draft.items.push(it);
     }
     TL.autosave(); TL.renderTicket(d.items[0].code);
-    TL.toast(`Pesanan sudah diisi AI (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
+    const short = TL.S.draft.items
+      .map(i=>({i,p:TL.S.products.find(x=>x.code===i.code)}))
+      .filter(({i,p})=>p && i.qty>(p.stock??0));
+    if(short.length){
+      const msg = short.map(({i,p})=>`Stok ${i.name} cuma ${p.stock??0}, pesanan ${i.qty}`).join("; ")
+        + ". Kurangi dulu sebelum bayar ya.";
+      note.textContent = msg;
+      TL.toast(msg);
+    } else {
+      TL.toast(`Pesanan sudah diisi AI (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
+    }
     $ai("#pay-btn").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
 };
