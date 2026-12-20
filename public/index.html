@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tillora — AI untuk bisnis, satu layar</title>
+<meta name="description" content="Tillora: AI copilot untuk operasional bisnis — input, transaksi satu layar, report preset.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="assets/favicon-64.png">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke konten</a>
+
+<!-- LOGIN -->
+<section id="view-login" class="login" aria-label="Masuk">
+  <div class="login-card">
+    <div class="brand login-brand"><span class="login-logo-wrap"><img class="brand-logo" src="assets/logo-t.png" alt=""></span><div class="brand-text"><strong>Tillora</strong><small>AI COPILOT · NEBIUS</small></div></div>
+    <h1>Selamat datang kembali.</h1>
+    <p class="muted">Masuk sekali, langsung ke meja kerja. Tidak ada menu berlapis.</p>
+    <form id="login-form">
+      <label>Pengguna<input id="login-user" autocomplete="username" value="kasir" required></label>
+      <label>Kata sandi<input id="login-pass" type="password" autocomplete="current-password" value="demo" required></label>
+      <p class="field-error" id="login-error" role="alert" hidden></p>
+      <button class="btn primary big" type="submit">Masuk <kbd>Enter</kbd></button>
+    </form>
+    <p class="hint">Demo lokal — data contoh tersimpan di browser ini saja.</p>
+  </div>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand small"><img class="brand-logo" src="assets/logo-t.png" alt=""><div><strong>Tillora</strong><small>MEJA KERJA + AI</small></div></div>
+    <nav class="pill" aria-label="Navigasi utama">
+      <button data-nav="dashboard">Home</button>
+      <button data-nav="transaksi">Transaksi</button>
+      <button data-nav="master">Master</button>
+      <button data-nav="report">Report</button>
+      <button id="palette-btn" class="kbd-btn" aria-label="Buka command palette">⌘K</button>
+    </nav>
+    <div class="ai-mode" id="ai-mode" title="Mode AI">AI: memeriksa…</div>
+    <div class="user-chip"><span class="dot" aria-hidden="true"></span><div><strong id="user-name">Kasir</strong><small>Shift pagi</small></div>
+      <button id="logout" class="ghost" aria-label="Keluar">Keluar</button></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view desk" aria-label="Dashboard">
+      <p class="eyebrow">HARI INI</p>
+      <h1 id="dash-headline" class="headline">Memuat…</h1>
+      <p class="muted" id="dash-sub"></p>
+      <form id="dash-command" class="command" autocomplete="off">
+        <label class="sr" for="dash-input">Perintah cepat</label>
+        <span aria-hidden="true">⌕</span>
+        <input id="dash-input" placeholder="Ketik nama/kode untuk transaksi, atau + untuk master">
+        <kbd>Enter</kbd>
+      </form>
+      <div class="quick">
+        <button class="btn primary" data-go="transaksi">+ Transaksi <kbd>F2</kbd></button>
+        <button class="btn" data-go="master">+ Master</button>
+        <button class="btn" data-go="report">Report bulan ini</button>
+      </div>
+      <h2 class="section-title">Activity tape</h2>
+      <div id="dash-tape" class="tape" aria-live="polite"></div>
+    </section>
+
+    <!-- MASTER -->
+    <section id="view-master" class="view desk wide" aria-label="Master" hidden>
+      <p class="eyebrow">INPUT MASTER</p>
+      <h1 class="headline">Tiga field. Selesai.</h1>
+      <p class="muted">Detail lain tetap ada di Show details — diringkas, bukan dihapus.</p>
+      <form id="ai-master-form" class="panel ai-panel">
+        <div class="ai-head"><strong>✦ AI isi master</strong><span class="ai-meta" id="ai-master-meta">ketik bebas, draft terisi — kamu yang simpan</span></div>
+        <div class="ai-row"><input id="ai-master-input" placeholder="cth. produk Kopi Susu harga 18000 kategori Minuman" autocomplete="off">
+        <button class="btn primary" type="submit">Isi draft</button></div>
+      </form>
+      <div class="master-grid">
+        <form id="master-form" class="panel" autocomplete="off">
+          <h2>Quick-create</h2>
+          <label>Jenis
+            <select id="m-type"><option value="customer">Pelanggan</option><option value="product">Produk</option></select></label>
+          <label>Nama *<input id="m-name" required placeholder="cth. Ibu Rina / Kopi Susu"></label>
+          <label><span id="m-code-label">Telepon / kode</span><input id="m-code" placeholder="08… / BRV-001"></label>
+          <label><span id="m-cat-label">Kategori / tipe</span><input id="m-cat" placeholder="Member / Bakery" value="Umum"></label>
+          <label id="m-price-wrap" hidden>Harga (Rp)<input id="m-price" type="number" min="0" step="500" placeholder="18000"></label>
+          <button type="button" class="linklike" id="m-details-btn" aria-expanded="false">Show details</button>
+          <div id="m-details" hidden>
+            <label>Email<input id="m-email" type="email" placeholder="nama@email.id"></label>
+            <label>Alamat<input id="m-address" placeholder="Jalan, kota"></label>
+            <label>NPWP / catatan<input id="m-note" placeholder="Opsional"></label>
+          </div>
+          <p class="field-error" id="m-error" role="alert" hidden></p>
+          <button class="btn primary big" type="submit">Simpan master <kbd>Enter</kbd></button>
+        </form>
+        <div class="panel">
+          <div class="panel-head"><h2>Data master</h2>
+            <input id="master-search" type="search" placeholder="Cari nama/kode…" aria-label="Cari master"></div>
+          <div id="master-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSAKSI -->
+    <section id="view-transaksi" class="view stage" aria-label="Transaksi" hidden>
+      <div class="focus-lane">
+        <p class="eyebrow">TRANSAKSI BARU</p>
+        <h1 class="headline">Ketik item, Enter, Bayar.</h1>
+        <form id="ai-tx-form" class="panel ai-panel">
+          <div class="ai-head"><strong>✦ AI Copilot</strong><span class="ai-meta" id="ai-tx-meta">bahasa natural → draft ticket, kamu approve</span></div>
+          <div class="ai-row"><input id="ai-tx-input" placeholder="2 kopi 1 croissant untuk Ibu Rina" autocomplete="off">
+          <button class="btn primary" type="submit">Buat draft</button></div>
+          <p class="hint" id="ai-tx-note">AI tidak pernah bayar sendiri. Draft masuk ticket, periksa, lalu F8.</p>
+        </form>
+        <div class="panel">
+          <label for="cust-input">Pelanggan</label>
+          <div class="combo">
+            <input id="cust-input" autocomplete="off" placeholder="Ketik nama pelanggan…" aria-expanded="false" role="combobox" aria-controls="cust-list">
+            <div id="cust-list" class="combo-list" role="listbox" hidden></div>
+          </div>
+          <p class="hint" id="cust-hint">Belum ada? Pilih “+ Tambah” di saran — tanpa pindah layar.</p>
+          <form id="inline-cust" class="inline-create" hidden>
+            <strong>Pelanggan baru</strong>
+            <input id="ic-name" aria-label="Nama pelanggan baru" placeholder="Nama *">
+            <input id="ic-phone" aria-label="Telepon" placeholder="Telepon">
+            <input id="ic-type" aria-label="Tipe" placeholder="Tipe" value="Umum">
+            <button class="btn primary" type="submit">Tambah</button>
+            <button class="btn" type="button" id="ic-cancel">Batal</button>
+          </form>
+        </div>
+        <div class="panel">
+          <label for="item-input">Tambah item <span class="hint">Enter = masuk ticket · qty default 1 · harga autofill</span></label>
+          <div class="combo">
+            <input id="item-input" autocomplete="off" placeholder="Ketik nama/kode lalu Enter" aria-expanded="false" role="combobox" aria-controls="item-list">
+            <div id="item-list" class="combo-list" role="listbox" hidden></div>
+          </div>
+          <p class="field-error" id="item-error" role="alert" hidden></p>
+          <h2 class="section-title">Sering dibeli</h2>
+          <div id="frequent" class="frequent"></div>
+        </div>
+      </div>
+
+      <aside class="ticket" id="ticket" aria-label="Live Ticket">
+        <div class="ticket-head">
+          <div><strong>Live Ticket</strong><small class="mono" id="draft-meta">DRAFT</small></div>
+          <span class="badge amber" id="draft-badge">● Draft</span>
+        </div>
+        <p class="ticket-cust" id="ticket-cust">Pelanggan umum</p>
+        <div id="ticket-items" aria-live="polite"></div>
+        <div class="ticket-empty" id="ticket-empty">Ticket kosong — ketik nama/kode lalu Enter</div>
+        <div class="dashed" aria-hidden="true"></div>
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd class="num" id="t-subtotal">Rp0</dd></div>
+          <div><dt>Diskon member 5%</dt><dd class="num" id="t-discount">−Rp0</dd></div>
+        </dl>
+        <div class="grand"><span>TOTAL</span><strong class="num rolling" id="t-total">Rp0</strong></div>
+        <div class="pay-methods" role="radiogroup" aria-label="Metode bayar">
+          <button role="radio" aria-checked="true" data-pay="QRIS" class="pay on">QRIS</button>
+          <button role="radio" aria-checked="false" data-pay="Tunai" class="pay">Tunai</button>
+          <button role="radio" aria-checked="false" data-pay="Transfer" class="pay">Transfer</button>
+        </div>
+        <label class="cash">Uang diterima (tunai)<input id="cash-in" type="number" min="0" step="1000" placeholder="Uang pas"></label>
+        <p class="hint" id="change-hint"></p>
+        <button id="pay-btn" class="btn primary pay-big">Bayar · <kbd>F8</kbd></button>
+        <p class="hint center">Nomor nota &amp; stok final hanya saat Bayar. Draft tidak mengunci apa pun.</p>
+        <div id="receipt" class="receipt" hidden></div>
+      </aside>
+      <div class="sticky-pay"><strong class="num" id="sticky-total">Rp0</strong><button class="btn primary" id="sticky-pay-btn">Bayar · F8</button></div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="view-report" class="view desk wide" aria-label="Report" hidden>
+      <p class="eyebrow">REPORT</p>
+      <div class="report-head">
+        <h1 class="headline" id="report-title">Bulan ini</h1>
+        <div class="export-pill">
+          <button class="btn primary" id="export-csv">Export CSV ↓</button>
+        </div>
+      </div>
+      <div class="chips" role="tablist" aria-label="Preset periode">
+        <button class="chip on" data-preset="month">Bulan Ini</button>
+        <button class="chip" data-preset="today">Hari Ini</button>
+        <button class="chip" data-preset="week">7 Hari</button>
+        <button class="chip" data-preset="custom">Custom</button>
+      </div>
+      <form id="custom-range" class="custom-range" hidden>
+        <label>Dari<input type="date" id="r-from"></label>
+        <label>Sampai<input type="date" id="r-to"></label>
+        <button class="btn" type="submit">Terapkan</button>
+      </form>
+      <p class="muted" id="report-summary" aria-live="polite"></p>
+      <div class="panel ai-panel">
+        <div class="ai-head"><strong>✦ AI Insight</strong><span class="ai-meta" id="ai-insight-meta">terlaris · stok · promo</span>
+        <button class="btn" id="ai-insight-btn" type="button">Minta insight</button></div>
+        <div id="ai-insight-list" class="insight-list"><p class="hint">Klik Minta insight — dihitung dari transaksi periode ini.</p></div>
+      </div>
+      <div id="report-chart" class="chart" aria-label="Grafik omzet harian"></div>
+      <div class="panel"><div id="report-table"></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="palette" class="palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette-card">
+    <input id="palette-input" placeholder="Ketik perintah: transaksi, master, report, bayar…" aria-label="Perintah">
+    <ul id="palette-list"></ul>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="assets/app.js"></script>
+<script src="assets/ai.js"></script>
+</body>
+</html>

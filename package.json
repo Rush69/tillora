@@ -1,0 +1,1 @@
+{"description":"Kasir UMKM satu layar + AI copilot Nebius Token Factory (NVIDIA Nemotron), approval manusia sebelum bayar.","engines":{"node":">=18"},"name":"tillora","private":true,"scripts":{"start":"node server.js","test":"node --test test/*.test.js"},"version":"0.1.0"}
