@@ -40,7 +40,7 @@
       <button data-nav="transaksi">Pesanan</button>
       <button data-nav="master">Data</button>
       <button data-nav="report">Laporan</button>
-      <button id="palette-btn" class="kbd-btn" aria-label="Cari menu cepat">⌘K</button>
+      <button id="palette-btn" class="kbd-btn" aria-label="Cari menu cepat"><span class="kbd-label">⌘K</span><span class="palette-search" aria-hidden="true">⌕</span></button>
     </nav>
     <div class="ai-mode" id="ai-mode" title="Status AI">AI lagi dicek…</div>
     <div class="user-chip"><span class="dot" aria-hidden="true"></span><div><strong id="user-name">Kasir</strong><small>Shift pagi</small></div>
@@ -123,10 +123,10 @@
         <p class="eyebrow">PESANAN BARU</p>
         <h1 class="headline">Pilih menu, cek, lalu bayar.</h1>
         <form id="ai-tx-form" class="panel ai-panel">
-          <div class="ai-head"><strong>✦ Tulis pesanan, AI bantu isi</strong><span class="ai-meta" id="ai-tx-meta">tulis seperti ngobrol, cek lagi sebelum bayar</span></div>
-          <div class="ai-row"><input id="ai-tx-input" placeholder="Contoh: 2 kopi susu, 1 croissant buat Ibu Rina" autocomplete="off">
+          <div class="ai-head"><strong>✦ Tulis pesanan, AI bantu isi</strong><span class="ai-meta" id="ai-tx-meta">ketik biasa, cek dulu sebelum bayar</span></div>
+          <div class="ai-row"><input id="ai-tx-input" placeholder="2 kopi susu, 1 roti buat Bu Rina" autocomplete="off">
           <button class="btn primary" type="submit">Isi pesanan</button></div>
-          <p class="hint" id="ai-tx-note">AI cuma bantu mengisi. Cek pesanan dulu, bayar tetap kamu yang tekan.</p>
+          <p class="hint" id="ai-tx-note">AI cuma bantu isi. Cek dulu sebelum tekan Bayar.</p>
         </form>
         <div class="panel">
           <label for="cust-input">Pelanggan</label>
@@ -134,7 +134,7 @@
             <input id="cust-input" autocomplete="off" placeholder="Nama pelanggan, kalau ada…" aria-expanded="false" role="combobox" aria-controls="cust-list">
             <div id="cust-list" class="combo-list" role="listbox" hidden></div>
           </div>
-          <p class="hint" id="cust-hint">Pelanggan baru? Ketik namanya, lalu pilih “+ Tambah”.</p>
+          <p class="hint" id="cust-hint">Pelanggan baru? Ketik namanya, lalu pilih + Tambah.</p>
           <form id="inline-cust" class="inline-create" hidden>
             <strong>Pelanggan baru</strong>
             <input id="ic-name" aria-label="Nama pelanggan baru" placeholder="Nama *">
@@ -145,9 +145,9 @@
           </form>
         </div>
         <div class="panel">
-          <label for="item-input">Tambah menu <span class="hint">Ketik nama menu, tekan Enter. Harga langsung terisi.</span></label>
+          <label for="item-input">Tambah menu <span class="hint">Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi.</span></label>
           <div class="combo">
-            <input id="item-input" autocomplete="off" placeholder="Ketik nama menu, lalu Enter" aria-expanded="false" role="combobox" aria-controls="item-list">
+            <input id="item-input" autocomplete="off" placeholder="Ketik nama menu, lalu pilih dari daftar" aria-expanded="false" role="combobox" aria-controls="item-list">
             <div id="item-list" class="combo-list" role="listbox" hidden></div>
           </div>
           <p class="field-error" id="item-error" role="alert" hidden></p>

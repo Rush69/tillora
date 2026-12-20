@@ -79,6 +79,7 @@ label input,label select{margin-top:4px;font-weight:400}
 .pill button{border:0;background:none;border-radius:var(--pill);padding:7px 16px;font-weight:600;color:var(--ink)}
 .pill button.on{background:var(--primary);color:#fff}
 .pill .kbd-btn{font-family:var(--mono);font-size:12px;color:var(--secondary)}
+.palette-search{display:none;font-size:20px;line-height:1}
 .user-chip{display:flex;gap:9px;align-items:center;font-size:13px}
 .user-chip small{display:block;color:var(--secondary)}
 .dot{width:9px;height:9px;border-radius:50%;background:#2E7D4F}
@@ -179,7 +180,8 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 
 @media (max-width:1023px){
  /* hint keyboard fisik (⌘K/F2/F8/Enter) tidak relevan di HP */
- kbd,.kbd-btn,.kbd-hint{display:none!important}
+ kbd,.kbd-hint,.kbd-label{display:none!important}
+ .palette-search{display:inline}
  .topbar{padding:12px 10px;justify-content:center}.brand.small,.user-chip{display:none}
  .pill{margin:0 auto;max-width:100%}.pill button{padding:7px 9px;font-size:13px}
  main{padding:6px 14px 110px}

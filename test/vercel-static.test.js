@@ -98,12 +98,23 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   // aturan sembunyi hanya di dalam breakpoint mobile/tablet
   const mobile = css.slice(css.indexOf("@media (max-width:1023px)"));
-  assert.ok(mobile.includes("kbd,.kbd-btn,.kbd-hint{display:none!important}"));
+  assert.ok(mobile.includes("kbd,.kbd-hint,.kbd-label{display:none!important}"));
+  assert.ok(mobile.includes(".palette-search{display:inline}"));
   // hint tetap ada di markup untuk desktop
   assert.ok(html.includes('id="palette-btn" class="kbd-btn"'));
   assert.ok(html.includes("<kbd>F2</kbd>"));
   assert.ok(html.includes('<span class="kbd-hint"> · <kbd>F8</kbd></span>'));
   assert.ok(html.includes('<span class="kbd-hint"> · F8</span>'));
+  // mobile: ikon cari, bukan ⌘K; desktop sebaliknya
+  assert.ok(html.includes('<span class="kbd-label">⌘K</span><span class="palette-search"'));
+  assert.ok(css.includes(".palette-search{display:none"));
+  // copy Gemini
+  for(const t of ["Pilih menu, cek, lalu bayar.","ketik biasa, cek dulu sebelum bayar",
+    'placeholder="2 kopi susu, 1 roti buat Bu Rina"',
+    "AI cuma bantu isi. Cek dulu sebelum tekan Bayar.",
+    "Pelanggan baru? Ketik namanya, lalu pilih + Tambah.",
+    "Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi."])
+    assert.ok(html.includes(t), t);
   // teks dashboard tidak menyebut F2 di mobile
   assert.ok(app.includes('window.matchMedia("(max-width:1023px)")'));
 });
