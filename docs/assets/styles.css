@@ -7,7 +7,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{color-scheme:light}
+html{color-scheme:light;touch-action:pan-x pan-y}
 body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
 .num,dd,.grand strong{font-variant-numeric:tabular-nums}
 .mono,kbd{font-family:var(--mono);font-size:12px}
