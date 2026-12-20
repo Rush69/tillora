@@ -679,9 +679,9 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
   assert.ok(css.includes(".receipt-void-footer{text-align:center;color:#991B1B;font-weight:800"));
   // alasan batal merah
   assert.ok(css.includes(".receipt-void-reason{margin-top:8px;padding:8px 10px;border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#991B1B;font-weight:700"));
-  // tunai dikembalikan sebesar total, menggantikan Tunai/Kembali (HTML + teks)
-  assert.ok(app.includes('row("Tunai dikembalikan",rp(tx.total))'));
-  assert.ok(app.includes('row("Tunai dikembalikan",rp(tx.total),"receipt-refund")'));
+  // dana dikembalikan sebesar total, menggantikan Tunai/Kembali (HTML + teks)
+  assert.ok(app.includes('row(refundLabel,rp(tx.total))'));
+  assert.ok(app.includes('row(refundLabel,rp(tx.total),"receipt-refund")'));
   assert.ok(css.includes(".receipt-refund{font-weight:800;color:#991B1B}"));
   // tombol outline saat batal, Bagikan hijau hanya struk lunas
   assert.ok(app.includes('$("#receipt-share").classList.toggle("primary",!voided);'));
@@ -703,4 +703,24 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
     assert.ok(src.includes("stok ${companion.name} aman (sisa ${companion.stock})"));
     assert.ok(!src.includes("dengan menu pendamping saat cafe"));
   }
+});
+
+test("Gemini 9.6: struk batal QRIS/Transfer dana dikembalikan sesuai cara bayar, jumlah pesanan Laporan tidak wrap aneh", ()=>{
+  const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
+  const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
+  // label pengembalian mengikuti metode asal, termasuk fallback metode lain
+  assert.ok(app.includes('tx.method==="Tunai"?"Tunai dikembalikan"'));
+  assert.ok(app.includes('tx.method==="QRIS"?"Dana QRIS dikembalikan"'));
+  assert.ok(app.includes('tx.method==="Transfer"?"Dana transfer dikembalikan"'));
+  assert.ok(app.includes('`Dana ${tx.method||"pembayaran"} dikembalikan`'));
+  // semua struk batal menampilkan refund, bukan hanya Tunai (teks bagikan + HTML)
+  assert.ok(app.includes('...(tx.status==="void"?[row(refundLabel,rp(tx.total))]'));
+  assert.ok(app.includes('+(tx.status==="void"?row(refundLabel,rp(tx.total),"receipt-refund")'));
+  assert.ok(!app.includes('tx.status==="void"&&tunai?row("Tunai dikembalikan"'));
+  // ringkasan: angka + satuan pesanan satu potongan nowrap, nominal juga utuh
+  assert.ok(app.includes('<span class="summary-part summary-count">${lunas.length} pesanan dibayar</span>'));
+  assert.ok(app.includes('<span class="summary-part">penjualan ${rp(omzet)}</span>'));
+  assert.ok(app.includes('<span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
+  assert.ok(app.includes('<strong class="report-total-count">Total lunas (${lunas.length} pesanan)</strong>'));
+  assert.ok(css.includes(".summary-part,.report-total-count{white-space:nowrap}"));
 });

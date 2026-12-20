@@ -406,10 +406,16 @@ function receiptData(tx){
   /* Login demo generik tidak tampil dobel "Kasir: Kasir" di struk. */
   const kasir=!kasirRaw||["kasir","shift pagi"].includes(kasirRaw.toLowerCase())
     ?"Utama":kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
-  return{sub,disc,tunai,cash,change,kasir,status:tx.status==="void"?"DIBATALKAN":"LUNAS"};
+  /* Pengembalian dana batal disebut sesuai cara bayar asalnya, supaya
+     QRIS/Transfer tidak terbaca seolah uang tunai keluar dari laci. */
+  const refundLabel=tx.method==="Tunai"?"Tunai dikembalikan"
+    :tx.method==="QRIS"?"Dana QRIS dikembalikan"
+    :tx.method==="Transfer"?"Dana transfer dikembalikan"
+    :`Dana ${tx.method||"pembayaran"} dikembalikan`;
+  return{sub,disc,tunai,cash,change,kasir,refundLabel,status:tx.status==="void"?"DIBATALKAN":"LUNAS"};
 }
 function receiptText(tx){
-  const{sub,disc,tunai,cash,change,kasir,status}=receiptData(tx);
+  const{sub,disc,tunai,cash,change,kasir,refundLabel,status}=receiptData(tx);
   const W=36,rule="-".repeat(W);
   const row=(label,amount)=>{
     const a=String(amount);
@@ -427,9 +433,9 @@ function receiptText(tx){
     rule,
     ...(disc>0?[row("Subtotal",rp(sub)),row("Diskon member 5%","−"+rp(disc))]:[]),
     row("TOTAL",rp(tx.total)),
-    /* Batal + tunai: uangnya dikembalikan sebesar total, bukan
-       "Tunai/Kembali" seolah pembayaran masih berlaku. */
-    ...(tx.status==="void"&&tunai?[row("Tunai dikembalikan",rp(tx.total))]
+    /* Batal: dana dikembalikan sebesar total dengan nama sesuai cara
+       bayar (Tunai/QRIS/Transfer), bukan baris pembayaran yang masih berlaku. */
+    ...(tx.status==="void"?[row(refundLabel,rp(tx.total))]
       :tunai?[row("Tunai",rp(cash)),row("Kembali",rp(change))]:[]),
     ...(tx.status==="void"?[`Alasan batal: ${tx.voidReason||"tidak dicatat"}`]:[]),
     rule,
@@ -437,7 +443,7 @@ function receiptText(tx){
   ].join("\n");
 }
 function receiptHTML(tx){
-  const{sub,disc,tunai,cash,change,kasir,status}=receiptData(tx);
+  const{sub,disc,tunai,cash,change,kasir,refundLabel,status}=receiptData(tx);
   const row=(label,amount,cls="")=>`<div class="receipt-row ${cls}"><span>${escHtml(label)}</span><span class="receipt-amount">${escHtml(amount)}</span></div>`;
   return `<div class="receipt-head"><strong>Tillora</strong><span class="receipt-status ${tx.status==="void"?"void":"lunas"}">${status}</span></div>`
     +`<div class="receipt-meta">${escHtml(tx.id)} · ${escHtml(fmtReceiptDate(tx.date))} WIB · ${escHtml(tx.method)}<br>Kasir: ${escHtml(kasir)} · Pelanggan: ${escHtml(tx.customer)}</div>`
@@ -447,7 +453,7 @@ function receiptHTML(tx){
     +`<div class="receipt-rule" aria-hidden="true"></div>`
     +(disc>0?row("Subtotal",rp(sub))+row("Diskon member 5%","−"+rp(disc)):"")
     +row("TOTAL",rp(tx.total),"receipt-total")
-    +(tx.status==="void"&&tunai?row("Tunai dikembalikan",rp(tx.total),"receipt-refund")
+    +(tx.status==="void"?row(refundLabel,rp(tx.total),"receipt-refund")
       :tunai?row("Tunai",rp(cash))+row("Kembali",rp(change)):"")
     +(tx.status==="void"?`<div class="receipt-note receipt-void-reason">Alasan batal: ${escHtml(tx.voidReason||"tidak dicatat")}</div>`:"")
     +`<div class="receipt-rule" aria-hidden="true"></div>`
@@ -751,9 +757,11 @@ function renderReport(){
     :preset==="today"?"Hari ini":preset==="week"?"7 hari terakhir":"Tanggal pilihan";
   /* Hari ini / rentang satu hari: tanggal tunggal, bukan "21 Des sampai 21 Des". */
   const periodLabel=from===to?fmtDateKey(from):`${fmtDateKey(from)} sampai ${fmtDateKey(to)}`;
-  $("#report-summary").textContent=rows.length
-    ?`${periodLabel} (WIB) · penjualan ${rp(omzet)} · ${lunas.length} pesanan dibayar · rata-rata ${rp(lunas.length?omzet/lunas.length:0)}`
-    :`${periodLabel} (WIB) · belum ada penjualan pada periode ini.`;
+  /* Jumlah pesanan + nominal dibungkus nowrap: di HP ringkasan boleh
+     pindah baris antar-bagian, tapi tidak memisah "21" dari "pesanan dibayar". */
+  $("#report-summary").innerHTML=rows.length
+    ?`${escHtml(periodLabel)} (WIB) · <span class="summary-part">penjualan ${rp(omzet)}</span> · <span class="summary-part summary-count">${lunas.length} pesanan dibayar</span> · <span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>`
+    :`${escHtml(periodLabel)} (WIB) · belum ada penjualan pada periode ini.`;
   // grafik batang monokrom per hari
   const byDay={};lunas.forEach(x=>{const d=wibKey(x.date);byDay[d]=(byDay[d]||0)+x.total;});
   /* Bulan ini/7 hari: semua tanggal dalam rentang tampil (hari kosong = batang nol),
@@ -777,7 +785,7 @@ function renderReport(){
       <td class="nowrap-cell" data-label="Tanggal">${fmtDateTime(x.date)} WIB</td><td data-label="Pelanggan">${escHtml(x.customer)}</td>
       <td data-label="Cara bayar">${x.method}</td><td class="num nowrap-cell" data-label="Total">${rp(x.total)}</td><td data-label="Status">${x.status==="void"?`Dibatalkan${x.voidReason?`<small class="void-reason">Alasan: ${escHtml(x.voidReason)}</small>`:""}`:"Lunas"}</td>
       <td class="report-actions" data-label=""><button type="button" class="report-action receipt-action" data-receipt="${x.id}" aria-label="Lihat struk ${x.id}">Struk</button>${x.status==="lunas"?`<button type="button" class="report-action void-action" data-void="${x.id}" aria-label="Batalkan pesanan ${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><td data-label="Total lunas" colspan="4"><strong>Total lunas (${lunas.length} pesanan)</strong></td>
+    <tfoot><tr><td data-label="Total lunas" colspan="4"><strong class="report-total-count">Total lunas (${lunas.length} pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
     :'<div class="empty">Belum ada penjualan. Coba periode lain atau terima pesanan baru.</div>';
   $$("[data-void]").forEach(b=>b.onclick=()=>openVoid(b.dataset.void));

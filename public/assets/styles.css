@@ -525,3 +525,9 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 .receipt-actions.void .btn{background:var(--surface);border:1.5px solid #D6A3A3;color:#991B1B}
 .receipt-actions.void .btn:hover{background:#FEF2F2;border-color:#FCA5A5}
 @media print{.receipt-void-footer{color:#991B1B}}
+
+/* --- Gemini 9.6: dana batal sesuai cara bayar + jumlah pesanan Laporan
+   tidak terpisah saat wrap di HP --- */
+#report-summary{line-height:1.55}
+.summary-part,.report-total-count{white-space:nowrap}
+.receipt-refund>span:first-child{overflow-wrap:anywhere}
