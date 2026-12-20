@@ -115,3 +115,23 @@ Verifikasi setelah deploy: buka URL publik, `GET /api/health` harus
 Key/kredit Nebius belum ada di workspace ini — yang terverifikasi baru
 fallback lokal + adapter. Deploy publik, video, auth sungguhan, stok
 berkurang sungguhan, pajak, dan export Excel/PDF belum ada.
+
+## Deploy alternatif tanpa kartu
+
+### Vercel (serverless, disarankan untuk Nebius live)
+Repo ini siap Vercel: `public/` static + `api/health.js` dan
+`api/ai/{parse-transaction,parse-master,insight}.js` (reuse
+`lib/ai-service.js` → parser + adapter Nebius), `vercel.json` maxDuration 30.
+Langkah: vercel.com → Add New Project → Import `Rush69/tillora` →
+Framework Preset: Other → Environment Variables: `NEBIUS_API_KEY`
+(+ opsional `NEBIUS_MODEL`) → Deploy. Tanpa key tetap jalan mode
+fallback lokal jujur. Verifikasi `GET /api/health`.
+
+### GitHub Pages (static fallback)
+`docs/` adalah salinan `public/` (+ `.nojekyll`). Aktifkan:
+repo Settings → Pages → Deploy from a branch → `main` / `/docs`.
+URL: `https://rush69.github.io/tillora/`. Di Pages tidak ada `/api`,
+jadi AI otomatis fallback parser browser dan UI berlabel
+"Fallback lokal (static) · parser browser — Nebius tidak terhubung"
+(bukan Nebius live). Setelah mengubah `public/`, jalankan
+`node scripts/build-docs.js` lalu commit `docs/` lagi.

@@ -2,23 +2,50 @@
 /* AI Copilot — draft & insight saja. Bayar/simpan final = manusia. */
 const $ai = s => document.querySelector(s);
 function aiMetaText(d){
-  const mode = d.mode === "nebius-live" ? "Nebius live" : "fallback lokal";
+  const mode = d.mode === "nebius-live" ? "Nebius live"
+    : d.mode === "static-fallback" ? "fallback lokal (static, parser browser — Nebius tidak terhubung)"
+    : "fallback lokal";
   const tok = d.usage && d.usage.total_tokens ? ` · ${d.usage.total_tokens} token` : "";
   return `AI: ${mode} · ${d.model||""} · ${d.latencyMs??"—"}ms${tok}`;
 }
+/* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
+function apiUrl(path){ return path.replace(/^\//,""); }
+function staticFallback(path, body){
+  const P = window.TilloraLocalParser;
+  if(!P) throw new Error("parser lokal tidak termuat");
+  const started = performance.now();
+  let d;
+  if(path.endsWith("parse-transaction"))
+    d = P.parseTransaction(body.text, { products: body.products||[], customers: body.customers||[] });
+  else if(path.endsWith("parse-master")) d = P.parseMaster(body.text);
+  else if(path.endsWith("insight")) d = P.localInsight(body);
+  else throw new Error("endpoint tidak dikenal");
+  return Object.assign(d, { mode:"static-fallback", model:"parser-lokal-browser",
+    latencyMs: Math.max(1, Math.round(performance.now()-started)), needsApproval:true });
+}
 async function aiPost(path, body){
-  const res = await fetch(path, { method:"POST", headers:{"content-type":"application/json"},
-    body: JSON.stringify(body) });
-  if(!res.ok) throw new Error("AI endpoint "+res.status);
-  return res.json();
+  try{
+    const res = await fetch(apiUrl(path), { method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify(body) });
+    if(!res.ok) throw new Error("AI endpoint "+res.status);
+    const d = await res.json();
+    if(!d || typeof d !== "object" || !("mode" in d)) throw new Error("respons API tidak valid");
+    return d;
+  }catch(e){
+    /* GitHub Pages/static: tidak ada /api — fallback parser browser, label jujur. */
+    return staticFallback(path, body);
+  }
 }
 async function refreshAiMode(){
   const el = $ai("#ai-mode"); if(!el) return;
   try{
-    const h = await (await fetch("/api/health")).json();
+    const res = await fetch(apiUrl("/api/health"));
+    if(!res.ok) throw new Error("health "+res.status);
+    const h = await res.json();
+    if(!h || h.app !== "tillora") throw new Error("health tidak valid");
     el.textContent = h.aiMode === "nebius-live" ? `✦ Nebius live · ${h.model}` : `✦ Fallback lokal · ${h.model}`;
     el.classList.toggle("live", h.aiMode === "nebius-live");
-  }catch{ el.textContent = "✦ AI offline (server lokal mati)"; }
+  }catch{ el.textContent = "✦ Fallback lokal (static) · parser browser — Nebius tidak terhubung"; el.classList.remove("live"); }
 }
 refreshAiMode();
 

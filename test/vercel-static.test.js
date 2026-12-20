@@ -1,0 +1,51 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+process.env.NEBIUS_API_KEY = "";
+const health = require("../api/health");
+const parseTx = require("../api/ai/parse-transaction");
+const parseMaster = require("../api/ai/parse-master");
+const insight = require("../api/ai/insight");
+const localParser = require("../public/assets/local-parser");
+
+function mockRes(){
+  return { statusCode:0, headers:{}, body:"",
+    setHeader(k,v){ this.headers[k]=v; },
+    end(b){ this.body=b||""; },
+    json(){ return JSON.parse(this.body); } };
+}
+const catalog = {
+  text:"2 kopi 1 croissant untuk Ibu Rina",
+  products:[{id:"BRV-001",code:"BRV-001",name:"Kopi Susu Gula Aren",price:18000},
+            {id:"BRV-014",code:"BRV-014",name:"Croissant Mentega",price:22000}],
+  customers:[{id:"CUST-0042",name:"Ibu Rina",type:"Member"}]
+};
+
+test("vercel health fallback jujur", ()=>{
+  const res = mockRes(); health({method:"GET"}, res);
+  assert.equal(res.statusCode,200);
+  assert.equal(res.json().aiMode,"fallback-lokal");
+});
+test("vercel parse-transaction body ter-parse", async ()=>{
+  const res = mockRes(); await parseTx({method:"POST", body:catalog}, res);
+  const d = res.json();
+  assert.equal(res.statusCode,200); assert.equal(d.mode,"fallback-lokal");
+  assert.equal(d.items.length,2); assert.equal(d.customer.name,"Ibu Rina");
+  assert.equal(d.needsApproval,true);
+});
+test("vercel parse-master + insight + method guard", async ()=>{
+  let res = mockRes();
+  await parseMaster({method:"POST", body:{text:"produk Kopi Susu harga 18000 kategori Minuman"}}, res);
+  assert.equal(res.json().kind,"product"); assert.equal(res.json().price,18000);
+  res = mockRes();
+  await insight({method:"POST", body:{transactions:[],products:[]}}, res);
+  assert.ok(res.json().insights.length>=1);
+  res = mockRes(); await parseTx({method:"GET"}, res);
+  assert.equal(res.statusCode,405);
+});
+test("parser browser static fallback sama hasil", ()=>{
+  const d = localParser.parseTransaction(catalog.text, catalog);
+  assert.equal(d.items.length,2); assert.equal(d.customer.name,"Ibu Rina");
+  assert.equal(localParser.parseMaster("pelanggan Ibu Rina 081234567890 member").kind,"customer");
+  assert.ok(localParser.localInsight({transactions:[],products:[]}).insights.length>=1);
+});
