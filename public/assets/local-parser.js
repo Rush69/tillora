@@ -66,7 +66,7 @@ function parseTransaction(text, catalog){
     customer: customer ? { id:customer.id, name:customer.name, type:customer.type||"Umum" } : null,
     items, unknown,
     needsApproval: true,
-    note: unknown.length ? `Tidak dikenali: ${unknown.join("; ")}. Cek manual sebelum bayar.` : "Draft AI — periksa ticket, lalu Bayar F8 bila benar."
+    note: unknown.length ? `Bagian ini belum dikenali: ${unknown.join("; ")}. Cek lagi sebelum bayar ya.` : "Pesanan sudah diisi AI. Cek lagi, kalau sudah pas tekan Bayar."
   };
 }
 
@@ -92,7 +92,7 @@ function parseMaster(text){
     type: catM ? catM[1].replace(/\b\w/g,c=>c.toUpperCase()) : (/\bmember\b/i.test(raw) ? "Member" : "Umum"),
     price: priceM ? parseInt(priceM[1].replace(/\./g,""),10) : 0,
     needsApproval: true,
-    note: "Draft master dari AI — periksa 3 field, lalu Simpan bila benar."
+    note: "Data sudah diisi AI. Cek lagi, kalau sudah pas tekan Simpan data."
   };
 }
 
@@ -108,12 +108,12 @@ function localInsight(data){
     .map(p=>({ name:p.name, stock:p.stock }));
   const avg = lunas.length ? Math.round(omzet/lunas.length) : 0;
   const insights = [];
-  if(top.length) insights.push({ title:"Produk terlaris", body:`${top.map(([n,q])=>`${n} (${q})`).join(", ")}. Jaga stok & tampilkan di Sering dibeli.` });
-  if(lowStock.length) insights.push({ title:"Stok menipis", body:lowStock.map(p=>`${p.name} sisa ${p.stock}`).join(", ")+". Pesan ulang sebelum habis." });
-  else insights.push({ title:"Stok", body:"Belum ada data stok menipis di katalog demo. Isi stok master agar peringatan akurat." });
-  insights.push({ title:"Saran promo", body: top.length
-    ? `Bundel ${top[0][0]} dengan item pelengkap jam sepi; target naikkan rata-rata transaksi dari Rp${avg.toLocaleString("id-ID")}.`
-    : "Belum cukup transaksi untuk saran promo yang jujur." });
+  if(top.length) insights.push({ title:"Menu paling laris", body:`${top.map(([n,q])=>`${n} (${q})`).join(", ")}. Jaga stok & tampilkan di Menu favorit.` });
+  if(lowStock.length) insights.push({ title:"Stok mulai habis", body:lowStock.map(p=>`${p.name} sisa ${p.stock}`).join(", ")+". Siapkan stok lagi sebelum kehabisan." });
+  else insights.push({ title:"Stok aman", body:"Di data contoh ini belum ada stok yang menipis." });
+  insights.push({ title:"Ide promo", body: top.length
+    ? `Coba paket ${top[0][0]} dengan menu pendamping saat cafe lagi sepi. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
+    : "Penjualan masih terlalu sedikit untuk memberi saran promo." });
   return { omzet, transactions:lunas.length, average:avg, topProducts:top.map(([name,qty])=>({name,qty})), lowStock, insights };
 }
 
