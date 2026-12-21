@@ -183,8 +183,12 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .palette-card li button.cmd-danger{color:var(--error);font-weight:800;min-height:44px;display:flex;align-items:center;gap:10px}
 .palette-card li button.cmd-danger:hover{background:#FEF2F2}
 .palette-card .cmd-icon{width:18px;height:18px;flex:0 0 auto}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:var(--ink);color:#fff;border-radius:var(--pill);padding:11px 18px;z-index:70;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}
-.toast button{background:none;border:0;color:#FDE68A;font-weight:800}
+/* Toast umum ringkas, bukan oval besar: lebar mengikuti teks
+   (fit-content, maks 92vw), sudut 12px. Urungkan tetap bisa dipencet:
+   toast umum TIDAK pointer-events:none, tombolnya target sentuh 40px. */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));width:fit-content;max-width:92vw;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;line-height:1.4;box-shadow:var(--shadow)}
+.toast span{min-width:0;overflow-wrap:anywhere}
+.toast button{background:none;border:0;color:#FDE68A;font-weight:800;flex:0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer}
 .skeleton{height:16px;border-radius:4px;background:linear-gradient(90deg,#ECEAE4,#F7F5EF,#ECEAE4);margin:10px 0;animation:shimmer 1.2s infinite}
 @keyframes shimmer{50%{opacity:.55}}
 

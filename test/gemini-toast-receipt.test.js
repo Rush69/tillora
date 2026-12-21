@@ -102,3 +102,18 @@ test("copy note Pesanan mengikuti provider: Gemini live bukan Bantuan lokal", ()
   /* markup awal netral, tidak mengklaim lokal sebelum health terbaca */
   assert.ok(html.includes('id="ai-tx-note">Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.</p>'));
 });
+
+test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", () => {
+  const css = read("public/assets/styles.css");
+  const app = read("public/assets/app.js");
+  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));width:fit-content;max-width:92vw;"));
+  assert.ok(css.includes("border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;"));
+  assert.ok(!css.includes("border-radius:var(--pill);padding:11px 18px"));
+  /* Urungkan: tombol target 40px, toast umum tidak pointer-events:none
+     (hanya toast-pay yang tembus sentuhan) */
+  assert.ok(css.includes(".toast button{background:none;border:0;color:#FDE68A;font-weight:800;flex:0 0 auto;min-height:40px;"));
+  const general = css.match(/\.toast\{[^}]*\}/)[0];
+  assert.ok(!general.includes("pointer-events:none"));
+  assert.ok(app.includes('b.textContent="Urungkan"') || app.includes("Urungkan"));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v11"'));
+});

@@ -87,5 +87,5 @@ test("docs/ ikut membawa perubahan yang sama + cache SW v5", () => {
                      "assets/local-parser.js", "index.html", "sw.js"]) {
     assert.equal(read("docs/" + rel), read("public/" + rel), rel);
   }
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v10"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v11"'));
 });
