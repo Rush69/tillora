@@ -27,7 +27,7 @@ test("AI/auth gagal: fallback parser lokal, cookie sesi dikirim, tanpa logout", 
   assert.ok(ai.includes('credentials:"same-origin"'));
   assert.ok(ai.includes("return staticFallback(path, body)"));
   assert.ok(!ai.includes("sessionExpired"));
-  assert.ok(ai.includes("Bantuan lokal dipakai · AI server lagi belum terjangkau"));
+  assert.ok(ai.includes("Bantuan lokal dipakai · AI server belum berhasil"));
 });
 
 test("heading Gemini tidak turun ke lokal karena health/fallback sesaat", () => {
@@ -44,7 +44,7 @@ test("kolom AI mulai kosong, teks lama tidak di-restore", () => {
   assert.ok(!ai.includes("AI_TX_KEY"));
   assert.ok(read("public/index.html").includes('placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina"'));
   const custAt = ai.indexOf("TL.S.draft.customer = cust");
-  const emptyAt = ai.indexOf("AI belum menemukan menu itu");
+  const emptyAt = ai.indexOf("Menu itu belum ditemukan");
   assert.ok(custAt > 0 && emptyAt > custAt);
 });
 
@@ -53,5 +53,5 @@ test("401 sinkron dikonfirmasi sesi dulu, bukan flash logout", () => {
   assert.ok(app.includes("async function confirmSessionExpired()"));
   assert.ok(app.includes("if(res.status===401){confirmSessionExpired();return;}"));
   assert.ok(app.includes("if(res.status===401){syncReady=true;confirmSessionExpired();return;}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v15"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v16"'));
 });

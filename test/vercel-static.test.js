@@ -406,8 +406,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("function resetInsight()"));
   assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
-  assert.ok(ai.includes("Bantuan lokal · AI belum tersambung"));
-  assert.ok(ai.includes("Bantuan lokal · AI belum tersambung"));
+  assert.ok(ai.includes("Bantuan lokal dipakai · AI server belum berhasil"));
+  assert.ok(ai.includes("Bantuan lokal dipakai · AI server belum berhasil"));
   assert.ok(!ai.includes("mode hemat"));
 });
 
@@ -619,8 +619,8 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   // jargon tuntas: header + meta + heading Pesanan/Data + note
   assert.ok(ai.includes('"✦ Bantuan lokal · AI belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal · AI belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server lagi belum terjangkau"'));
+  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server belum berhasil"'));
+  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server belum berhasil"'));
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(ai.includes('"Bantuan lokal")+" cuma bantu isi'));

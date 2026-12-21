@@ -92,6 +92,6 @@ test("label jujur UI + env contoh + cache PWA naik", () => {
   assert.ok(!ai.includes("key Nebius belum terpasang"));
   const env = read(".env.example");
   assert.ok(env.includes("GEMINI_API_KEY=")); assert.ok(env.includes("GEMINI_MODEL=gemini-2.5-flash"));
-  assert.ok(read("public/sw.js").includes("tillora-pwa-v15"));
+  assert.ok(read("public/sw.js").includes("tillora-pwa-v16"));
   assert.ok(read("render.yaml").includes("GEMINI_API_KEY"));
 });

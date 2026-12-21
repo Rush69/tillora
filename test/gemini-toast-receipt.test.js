@@ -13,12 +13,12 @@ test("toast bayar radius 14px di atas layar, tidak menutupi Cetak/Bagikan", () =
   /* pay() memakai varian toast-pay, bukan pil oval bawaan */
   assert.ok(app.includes('toast(`Pembayaran ${rp(total)} selesai`,null,"toast-pay");'));
   assert.ok(!app.includes("Struknya siap"));
-  assert.ok(css.includes(".toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;border-radius:12px;"));
+  assert.ok(css.includes(".toast.toast-pay{top:calc(164px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw);max-width:92vw;border-radius:12px;"));
   /* satu baris + sentuhan tembus ke Cetak/Bagikan di bawahnya */
   assert.ok(css.includes("white-space:nowrap;pointer-events:none}"));
   assert.ok(css.includes(".toast.toast-pay span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"));
   /* di HP toast di atas layar bawah topbar, jauh dari struk/Cetak/Bagikan/sticky-pay */
-  assert.ok(css.includes(".toast.toast-pay{left:50%;right:auto;transform:translateX(-50%);width:fit-content;max-width:92vw;top:calc(66px + env(safe-area-inset-top));bottom:auto}"));
+  assert.ok(css.includes(".toast.toast-pay{left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw);max-width:92vw;top:calc(150px + env(safe-area-inset-top));bottom:auto}"));
   assert.ok(!css.includes("bottom:calc(88px + env(safe-area-inset-bottom))"));
   /* toast bayar lebih singkat: 3,5 detik */
   assert.ok(app.includes('variant==="toast-pay"?3500:6000'));
@@ -103,11 +103,11 @@ test("copy note Pesanan mengikuti provider: Gemini live bukan Bantuan lokal", ()
   assert.ok(html.includes('id="ai-tx-note">Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.</p>'));
 });
 
-test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", () => {
+test("toast umum lebar 560 radius 12, Urungkan tetap bisa dipencet", () => {
   const css = read("public/assets/styles.css");
   const app = read("public/assets/app.js");
-  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;"));
-  assert.ok(css.includes("border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;"));
+  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(164px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw);max-width:92vw;"));
+  assert.ok(css.includes("border-radius:12px;padding:12px 18px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;"));
   assert.ok(!css.includes("border-radius:var(--pill);padding:11px 18px"));
   /* Urungkan: tombol target 40px, toast umum tidak pointer-events:none
      (hanya toast-pay yang tembus sentuhan) */
@@ -119,5 +119,5 @@ test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", (
      teks dibatasi satu-dua baris */
   assert.ok(css.includes(".toast:has(button){min-width:min(260px,92vw);max-width:92vw}"));
   assert.ok(css.includes(".toast:has(button) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v15"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v16"'));
 });

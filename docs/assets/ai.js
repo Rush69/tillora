@@ -6,8 +6,7 @@ function aiMetaText(d){
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
     : d.mode === "gemini-live" ? "AI Gemini tersambung"
-    : d.mode === "static-fallback" ? "Bantuan lokal dipakai · AI server lagi belum terjangkau"
-    : "Bantuan lokal · AI belum tersambung";
+    : "Bantuan lokal dipakai · AI server belum berhasil";
   return mode;
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
@@ -305,6 +304,7 @@ if(txForm) txForm.onsubmit = async e => {
     const d = await aiPost("/api/ai/parse-transaction",
       { text, products: TL.S.products, customers: TL.S.customers });
     meta.textContent = aiMetaText(d);
+    setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":null);
     note.textContent = d.note || "";
     /* Pelanggan dipertahankan: hanya diganti bila AI menemukan pelanggan
        yang ada di Data. Nama tak dikenal / tidak disebut tidak menghapus
@@ -322,9 +322,17 @@ if(txForm) txForm.onsubmit = async e => {
     }
     const effCustomer = TL.S.draft.customer || null;
     if((!d.items || !d.items.length) && !(d.ambiguities && d.ambiguities.length)){
-      /* Teks + pelanggan tetap dipertahankan, draft disimpan. */
+      /* Keranjang kosong: jangan suruh Bayar. Bedakan stok habis vs
+         menu belum ada di Data; teks + pelanggan tetap dipertahankan. */
+      TL.S.draft.items = [];
       TL.autosave(); TL.renderTicket();
-      TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
+      note.classList.remove("stock-danger"); note.classList.add("stock-warning");
+      if(d.outOfStock && d.outOfStock.length)
+        TL.toast(d.outOfStock.join("; ")+". Pilih menu lain ya.",null,"toast-warn");
+      else if(d.unknown && d.unknown.length)
+        TL.toast(`Menu ini belum ada di Data: ${d.unknown.join("; ")}. Cek lagi nama menunya ya.`,null,"toast-warn");
+      else TL.toast("Menu itu belum ditemukan. Cek lagi nama menunya ya.",null,"toast-warn");
+      $ai("#ai-tx-input").focus(); return; }
     /* Draft AI MENGGANTI isi pesanan, bukan menambah: tekan Isi pesanan
        lagi dengan teks sama hasilnya sama, tidak dobel 2x. Item dobel
        dari AI sendiri digabung satu baris. */
@@ -336,7 +344,9 @@ if(txForm) txForm.onsubmit = async e => {
       const ex = newItems.find(i=>i.code===it.code && i.price===it.price);
       const wanted = (ex ? ex.qty : 0) + it.qty;
       const finalQty = stock==null ? wanted : Math.min(wanted, stock);
-      if(stock!=null && wanted>stock && !cappedMsgs.some(m=>m.includes(it.name)))
+      if(stock===0 && !cappedMsgs.some(m=>m.includes(it.name)))
+        cappedMsgs.push(`Stok ${it.name} habis, tidak masuk pesanan`);
+      else if(stock!=null && wanted>stock && !cappedMsgs.some(m=>m.includes(it.name)))
         cappedMsgs.push(`Qty ${it.name} disesuaikan stok, dibatasi stok maks ${stock}`);
       if(finalQty<=0) continue;
       if(ex) ex.qty = finalQty; else newItems.push({...it, qty:finalQty});
@@ -358,7 +368,9 @@ if(txForm) txForm.onsubmit = async e => {
       if(!cappedMsgs.length) cappedMsgs.push(...d.capped);
       note.dataset.capCodes=JSON.stringify(d.items.map(i=>i.code));
       note.classList.remove("stock-danger"); note.classList.add("stock-warning");
-      note.textContent = cappedMsgs.join("; ") + ". Cek dulu sebelum bayar ya.";
+      note.textContent = cappedMsgs.join("; ") + (newItems.length
+        ? ". Cek dulu sebelum bayar ya."
+        : ". Pesanan masih kosong, pilih menu lain yang stoknya ada ya.");
       TL.toast(cappedMsgs.join("; ") + ".",null,"toast-warn");
     } else {
       delete note.dataset.capCodes;
@@ -374,7 +386,8 @@ if(txForm) txForm.onsubmit = async e => {
     if(d.ambiguities && d.ambiguities.length){
       TL.toast(d.ambiguities.map(a=>a.question).join(" "));
       const first=$ai("#ai-ambiguity .ai-amb-btn"); if(first) first.focus();
-    } else $ai("#pay-btn").focus();
+    } else if(newItems.length) $ai("#pay-btn").focus();
+    else $ai("#ai-tx-input").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
   finally{ aiTxBusy = false; if(submitBtn) submitBtn.disabled = false; }
 };
