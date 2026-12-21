@@ -329,11 +329,32 @@ function enter(){
   $("#dash-tape").innerHTML='<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   setTimeout(()=>go("dashboard"),350);
 }
-$("#logout").onclick=async()=>{
-  try{await fetch("api/logout",{method:"POST"});}catch{}
-  authState.authenticated=false;syncConfigured=null;
-  S.user=null;save();$("#app").hidden=true;$("#view-login").hidden=false;
-};
+/* Keluar (palette cari menu/halaman, di bawah Beranda): hapus sesi
+   server (cookie HttpOnly) + sesi lokal (user kasir, PIN, sinkron),
+   balik ke login PIN. Data usaha tidak dihapus. */
+let logoutBusy=false;
+async function logout(){
+  if(logoutBusy)return;
+  logoutBusy=true;
+  let serverCleared=!authState.pinConfigured;
+  if(authState.pinConfigured){
+    try{
+      const res=await fetch("api/logout",{method:"POST",credentials:"same-origin"});
+      serverCleared=res.ok;
+    }catch{serverCleared=false;}
+  }
+  authState.authenticated=false;syncConfigured=null;syncReady=false;
+  clearTimeout(syncTimer);
+  S.user=null;save();
+  $("#user-name").textContent="Kasir";
+  $("#login-pass").value="";
+  $("#app").hidden=true;$("#view-login").hidden=false;
+  const er=$("#login-error");
+  if(serverCleared){er.hidden=true;}
+  else{er.textContent="Sudah keluar di perangkat ini, tapi sesi server belum terhapus (jaringan?). Coba masuk lalu keluar lagi ya.";er.hidden=false;}
+  logoutBusy=false;
+  if(!window.matchMedia("(pointer: coarse)").matches)$("#login-pass").focus({preventScroll:true});
+}
 
 /* ---------- dashboard ---------- */
 function renderDashboard(){
@@ -1000,7 +1021,8 @@ const commands=[
   {label:"Tambah pelanggan / menu",run:()=>{go("master");$("#m-name").focus();}},
   {label:"Laporan bulan ini",run:()=>go("report")},
   {label:"Bayar pesanan",shortcut:"F8",run:()=>{go("transaksi");pay();}},
-  {label:"Beranda",run:()=>go("dashboard")}];
+  {label:"Beranda",run:()=>go("dashboard")},
+  {label:"Keluar",keywords:"keluar logout kasir",danger:true,run:()=>logout()}];
 function visibleCommands(){
   /* Bayar tidak ditawarkan kalau keranjang kosong atau lagi di Laporan. */
   return commands.filter(c=>c.label!=="Bayar pesanan"||(S.draft.items.length>0&&overStockItems().length===0&&$("#view-report").hidden));
@@ -1013,8 +1035,8 @@ function openPalette(){
 }
 function closePalette(){$("#palette").hidden=true;}
 function renderPalette(q){
-  const list=visibleCommands().filter(c=>c.label.toLowerCase().includes(q.toLowerCase()));
-  $("#palette-list").innerHTML=list.map((c,i)=>`<li><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}">${c.label}${c.shortcut&&!isMobile()?` (${c.shortcut})`:""}</button></li>`).join("")
+  const list=visibleCommands().filter(c=>(c.label+" "+(c.keywords||"")).toLowerCase().includes(q.toLowerCase()));
+  $("#palette-list").innerHTML=list.map((c,i)=>`<li><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}${c.danger?" cmd-danger":""}">${c.label}${c.shortcut&&!isMobile()?` (${c.shortcut})`:""}</button></li>`).join("")
     ||'<li class="empty">Menu tidak ditemukan.</li>';
   $$("#palette-list [data-cmd]").forEach(b=>b.onclick=()=>{closePalette();commands[+b.dataset.cmd].run();});
 }
