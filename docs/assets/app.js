@@ -165,7 +165,7 @@ function setDbMode(text){
      "Data lokal/Mode lokal" hanya karena satu cek sesi/sinkron gagal
      sesaat (cache/jaringan). Tampilkan tersambung + menyambung ulang. */
   if(serverShared()&&/^(Data lokal|Mode lokal)/.test(text))
-    text="Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…";
+    text="Data tersinkron di semua perangkat · lagi menyambung ulang…";
   el.textContent=text;
 }
 const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
@@ -187,7 +187,7 @@ async function refreshHealth(tries=3){
     if(!res.ok||!d||d.app!=="tillora")return null;
     healthState={pinConfigured:d.pinConfigured===true,dbConfigured:d.dbConfigured===true};
     if(serverShared()&&(authState.authenticated||syncConfigured===true))
-      setDbMode("Data bersama tersambung · browser & PWA sama");
+      setDbMode("Data tersinkron di semua perangkat");
     return d;
   }catch{return null;}
 }
@@ -220,11 +220,11 @@ async function syncPush(){
     if(!res.ok||!d||!d.ok)throw new Error("sync gagal");
     syncConfigured=true;
     adoptShared(d.state,d.version);
-    setDbMode("Data bersama tersambung · browser & PWA sama"+(d.merged?" · perubahan perangkat lain digabung":""));
+    setDbMode("Data tersinkron di semua perangkat"+(d.merged?" · perubahan perangkat lain digabung":""));
   }catch{
     const h=await refreshHealth(2);
     setDbMode(h&&serverShared()
-      ?"Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…"
+      ?"Data tersinkron di semua perangkat · lagi menyambung ulang…"
       :"Data lokal · database bersama belum terjangkau, nanti dicoba lagi");
     if(authState.authenticated)setTimeout(()=>syncPull(false),4000);
   }
@@ -248,11 +248,11 @@ async function syncPull(initial){
       syncMeta={version:0,hash:null};saveSyncMeta();syncBusy=false;await syncPush();return;}
     if(syncDirty()){syncBusy=false;await syncPush();return;}
     if(initial||d.version!==syncMeta.version)adoptShared(d.state,d.version);
-    setDbMode("Data bersama tersambung · browser & PWA sama");
+    setDbMode("Data tersinkron di semua perangkat");
   }catch{syncReady=true;
     const h=await refreshHealth(2);
     setDbMode(h&&serverShared()
-      ?"Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…"
+      ?"Data tersinkron di semua perangkat · lagi menyambung ulang…"
       :"Data lokal · database bersama belum terjangkau, nanti dicoba lagi");
     if(authState.authenticated)setTimeout(()=>syncPull(false),4000);}
   finally{syncBusy=false;}
@@ -283,15 +283,15 @@ async function checkSession(){
       return;
     }
     if(d.authenticated){if(d.user)S.user=d.user;enter();refreshHealth(2);syncPull(true);}
-    else if(serverShared())setDbMode("Data bersama tersambung · masuk pakai PIN kasir");
+    else if(serverShared())setDbMode("Data tersinkron di semua perangkat · masuk pakai PIN kasir");
   }catch{
     const h=await refreshHealth(3);
     if(h&&serverShared()){
       /* Server jelas siap (PIN+DB true): jangan label lokal. Sesi dicek
          ulang berkala; kasir tetap bisa masuk manual pakai PIN. */
       authState={pinConfigured:true,authenticated:false};
-      $("#login-hint").textContent="PIN dicek di server. Data bersama tersambung, masuk pakai PIN kasir ya.";
-      setDbMode("Data bersama tersambung · browser & PWA sama · sesi lagi dicek ulang…");
+      $("#login-hint").textContent="PIN dicek di server. Data tersinkron di semua perangkat, masuk pakai PIN kasir ya.";
+      setDbMode("Data tersinkron di semua perangkat · sesi lagi dicek ulang…");
       setTimeout(()=>{if(!authState.authenticated&&$("#app").hidden)checkSession();},5000);
       return;
     }
@@ -381,9 +381,9 @@ $("#login-form").onsubmit=async e=>{
     const h=await refreshHealth(3);
     if(h&&serverShared()){
       authState={pinConfigured:true,authenticated:false};
-      er.textContent="Data bersama tersambung, tapi login lagi belum terjangkau. Coba Masuk lagi ya.";
+      er.textContent="Data tersinkron di semua perangkat, tapi login lagi belum terjangkau. Coba Masuk lagi ya.";
       er.hidden=false;
-      setDbMode("Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…");
+      setDbMode("Data tersinkron di semua perangkat · lagi menyambung ulang…");
       return;
     }
     authState={pinConfigured:false,authenticated:false};

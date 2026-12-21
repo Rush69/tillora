@@ -57,7 +57,7 @@ async function refreshAiMode(attempt=0){
        terbaca seolah seluruh app lokal. */
     el.textContent = live ? "✦ AI Nebius tersambung"
       : (h.pinConfigured && h.dbConfigured)
-        ? "✦ Bantuan lokal · data bersama tersambung"
+        ? "✦ Bantuan lokal · data tersinkron di semua perangkat"
         : "✦ Bantuan lokal · Nebius belum tersambung";
     el.classList.toggle("live", live); setAiHeadings(live);
   }catch{

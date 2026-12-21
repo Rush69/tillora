@@ -74,7 +74,9 @@ label input,label select{margin-top:4px;font-weight:400}
 }
 
 /* topbar + floating pill */
-.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;background:linear-gradient(var(--canvas) 82%,transparent)}
+/* Nav sticky: latar blur penuh selebar layar (bukan gradasi transparan),
+   konten yang scroll di bawahnya tetap terbaca sebagai lapisan terpisah. */
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;background:rgba(244,243,239,.85);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--hairline)}
 .pill{display:flex;gap:2px;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--pill);padding:4px;box-shadow:var(--shadow)}
 .pill button{border:0;background:none;border-radius:var(--pill);padding:7px 16px;font-weight:600;color:var(--ink)}
 .pill button.on{background:var(--primary);color:#fff}
