@@ -7,13 +7,13 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("nav sticky: latar blur penuh, bukan gradasi transparan", () => {
+test("nav sticky: latar opaque penuh, bukan gradasi transparan", () => {
   const css = read("public/assets/styles.css");
   const topbar = css.match(/\.topbar\{[^}]+\}/)[0];
   assert.ok(topbar.includes("position:sticky"));
-  assert.ok(topbar.includes("background:rgba(244,243,239,.85)"));
-  assert.ok(topbar.includes("backdrop-filter:blur(14px) saturate(1.4)"));
-  assert.ok(topbar.includes("-webkit-backdrop-filter:blur(14px) saturate(1.4)"));
+  assert.ok(topbar.includes("background:var(--canvas)"));
+  assert.ok(!topbar.includes("backdrop-filter"));
+  assert.ok(!topbar.includes("rgba("));
   assert.ok(topbar.includes("border-bottom:1px solid var(--hairline)"));
   assert.ok(!topbar.includes("linear-gradient"));
   assert.ok(!topbar.includes("transparent"));

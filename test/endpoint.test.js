@@ -42,7 +42,7 @@ test("insight + parse-master + static + 404", async ()=>{
     body:JSON.stringify({text:"produk Kopi Susu harga 18000 kategori Minuman"})})).json();
   assert.equal(m.kind,"product"); assert.equal(m.price,18000);
   const home = await fetch(base+"/"); assert.equal(home.status,200);
-  assert.match(await home.text(),/Tulis atau ucapkan pesanan, bantuan lokal bantu isi/);
+  assert.match(await home.text(),/Tulis atau ucapkan pesanan, dibantu lokal/);
   assert.equal((await fetch(base+"/tidak-ada")).status,404);
   assert.equal((await fetch(base+"/../server.js")).status,404);
 });

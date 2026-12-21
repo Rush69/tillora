@@ -141,7 +141,7 @@ test("WIB konsisten, seed tidak future, pelanggan cocok, total cocok", ()=>{
   // total = item - diskon member, footer laporan = total ringkasan
   assert.ok(app.includes("total:subtotal-discount"));
   assert.ok(app.includes("x.total=x.subtotal-x.discount"));
-  assert.ok(app.includes("Total lunas (${lunas.length} pesanan)"));
+  assert.ok(app.includes("Total lunas (${lunas.length}&nbsp;pesanan)"));
   assert.ok(html.includes('id="dash-tape-sub"'));
 });
 
@@ -344,7 +344,7 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   // Pesanan: chip kategori 2x2 mobile, Makanan Ringan tidak orphan
   assert.ok(css.includes(".freq-filter{display:grid;grid-template-columns:1fr 1fr"));
   // helper suara: ketik atau bicara
-  assert.ok(html.includes("Tulis atau ucapkan pesanan, bantuan lokal bantu isi"));
+  assert.ok(html.includes("Tulis atau ucapkan pesanan, dibantu lokal"));
   assert.ok(html.includes("ketik atau bicara, cek dulu sebelum bayar"));
   assert.ok(html.includes("Ketik atau tekan Suara lalu bicara."));
 });
@@ -487,9 +487,9 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(html.includes('placeholder="Contoh: 18000"'));
   assert.ok(html.includes('placeholder="Contoh: 20"'));
   // heading jujur parser lokal saat fallback, AI Nebius hanya saat live
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, bantuan lokal bantu isi'));
-  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
+  assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(live)"));
   assert.ok(ai.includes("setAiHeadings(live)"));
   assert.ok(ai.includes("setAiHeadings(false)"));
@@ -541,22 +541,22 @@ test("Gemini 8.4 struk: tunai+kembali selalu, LUNAS, tahun, Kasir kapital, subto
 });
 
 
-test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon lampu/grafik, Struk/Batalkan ramping ringan jauh target aman", ()=>{
+test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon ✦ sama dengan panel bantu lain, Struk/Batalkan ramping ringan jauh target aman", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   // judul ringkasan, bukan Saran parser lokal; badge mode jujur
-  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis</strong>'));
+  assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis</strong>'));
   assert.ok(!html.includes("Saran dari parser lokal"));
   assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span>'));
   assert.ok(ai.includes('mode.textContent=live?"AI Nebius":"Bantuan lokal"'));
-  assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
+  assert.ok(ai.includes('insight.textContent="✦ Ringkasan otomatis"'));
   assert.ok(css.includes(".mode-badge{"));
   assert.ok(css.includes(".mode-badge.live{"));
   // ikon lampu + batang grafik inline SVG
   assert.ok(html.includes('class="ai-insight-icon"'));
-  assert.ok(html.includes('M9.5 13.5v-3M12 13.5V8M14.5 13.5v-4.5'));
+  assert.ok(html.includes('class="ai-insight-icon" aria-hidden="true">✦</span>'));
   assert.ok(css.includes(".ai-insight-icon{"));
   // tombol + hint konsisten ringkasan
   assert.ok(html.includes('id="ai-insight-btn" type="button">Lihat ringkasan</button>'));
@@ -620,8 +620,8 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   assert.ok(ai.includes('"✦ Bantuan lokal · Nebius belum tersambung"'));
   assert.ok(ai.includes('"Bantuan lokal · Nebius belum tersambung"'));
   assert.ok(ai.includes('"Bantuan lokal di browser · Nebius belum tersambung"'));
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, bantuan lokal bantu isi'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(html.includes("Bantuan lokal cuma bantu isi"));
   for(const src of [html,ai,app]) assert.ok(!src.includes("Parser lokal") && !src.includes("parser lokal"));
   // kembalian sidebar dibersihkan seketika di pay(), bukan menunggu render 900ms
@@ -721,9 +721,9 @@ test("Gemini 9.6: struk batal QRIS/Transfer dana dikembalikan sesuai cara bayar,
   assert.ok(app.includes('+(tx.status==="void"?row(refundLabel,rp(tx.total),"receipt-refund")'));
   assert.ok(!app.includes('tx.status==="void"&&tunai?row("Tunai dikembalikan"'));
   // ringkasan: angka + satuan pesanan satu potongan nowrap, nominal juga utuh
-  assert.ok(app.includes('<span class="summary-part summary-count">${lunas.length} pesanan dibayar</span>'));
+  assert.ok(app.includes('<span class="summary-part summary-count">${lunas.length}&nbsp;pesanan&nbsp;dibayar</span>'));
   assert.ok(app.includes('<span class="summary-part">penjualan ${rp(omzet)}</span>'));
   assert.ok(app.includes('<span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
-  assert.ok(app.includes('<strong class="report-total-count">Total lunas (${lunas.length} pesanan)</strong>'));
-  assert.ok(css.includes(".summary-part,.report-total-count{white-space:nowrap}"));
+  assert.ok(app.includes('<strong class="report-total-count">Total lunas (${lunas.length}&nbsp;pesanan)</strong>'));
+  assert.ok(css.includes(".summary-part,.report-total-count{display:inline-block;white-space:nowrap}"));
 });

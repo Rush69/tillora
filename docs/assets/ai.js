@@ -39,9 +39,9 @@ async function aiPost(path, body){
 }
 function setAiHeadings(live){
   const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode");
-  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi";
-  if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, bantuan lokal bantu isi";
-  if(insight)insight.textContent="Ringkasan otomatis";
+  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, dibantu AI Nebius":"✦ Tulis atau ucapkan pesanan, dibantu lokal";
+  if(master)master.textContent=live?"✦ Tulis saja, dibantu AI Nebius":"✦ Tulis saja, dibantu lokal";
+  if(insight)insight.textContent="✦ Ringkasan otomatis";
   if(mode){mode.textContent=live?"AI Nebius":"Bantuan lokal";mode.classList.toggle("live",live);}
 }
 async function refreshAiMode(attempt=0){

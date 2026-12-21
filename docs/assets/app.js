@@ -454,7 +454,7 @@ function renderDashboard(){
   const todays=S.transactions.filter(x=>wibKey(x.date)===t&&x.status==="lunas");
   const omzet=todays.reduce((a,x)=>a+x.total,0);
   $("#dash-headline").textContent=todays.length
-    ?`Penjualan hari ini ${rp(omzet)} dari ${todays.length} pesanan.`
+    ?`Penjualan hari ini ${rp(omzet)} dari ${todays.length}\u00a0pesanan.`
     :"Belum ada penjualan hari ini. Yuk, terima pesanan pertama.";
   $("#dash-sub").textContent=S.draft.items.length
     ?`Ada pesanan berisi ${S.draft.items.length} menu yang belum dibayar. Lanjutkan di menu Pesanan.`
@@ -1035,7 +1035,7 @@ function renderReport(){
   /* Jumlah pesanan + nominal dibungkus nowrap: di HP ringkasan boleh
      pindah baris antar-bagian, tapi tidak memisah "21" dari "pesanan dibayar". */
   $("#report-summary").innerHTML=rows.length
-    ?`${escHtml(periodLabel)} (WIB) · <span class="summary-part">penjualan ${rp(omzet)}</span> · <span class="summary-part summary-count">${lunas.length} pesanan dibayar</span> · <span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>`
+    ?`${escHtml(periodLabel)} (WIB) · <span class="summary-part">penjualan ${rp(omzet)}</span> · <span class="summary-part summary-count">${lunas.length}&nbsp;pesanan&nbsp;dibayar</span> · <span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>`
     :`${escHtml(periodLabel)} (WIB) · belum ada penjualan pada periode ini.`;
   // grafik batang monokrom per hari
   const byDay={};lunas.forEach(x=>{const d=wibKey(x.date);byDay[d]=(byDay[d]||0)+x.total;});
@@ -1060,7 +1060,7 @@ function renderReport(){
       <td class="nowrap-cell" data-label="Tanggal">${fmtDateTime(x.date)} WIB</td><td data-label="Pelanggan">${escHtml(x.customer)}</td>
       <td data-label="Cara bayar">${x.method}</td><td class="num nowrap-cell" data-label="Total">${rp(x.total)}</td><td data-label="Status">${x.status==="void"?`Dibatalkan${x.voidReason?`<small class="void-reason">Alasan: ${escHtml(x.voidReason)}</small>`:""}`:"Lunas"}</td>
       <td class="report-actions" data-label=""><button type="button" class="report-action receipt-action" data-receipt="${x.id}" aria-label="Lihat struk ${x.id}">Struk</button>${x.status==="lunas"?`<button type="button" class="report-action void-action" data-void="${x.id}" aria-label="Batalkan pesanan ${x.id}">Batalkan</button>`:""}</td></tr>`).join("")}</tbody>
-    <tfoot><tr><td data-label="Total lunas" colspan="4"><strong class="report-total-count">Total lunas (${lunas.length} pesanan)</strong></td>
+    <tfoot><tr><td data-label="Total lunas" colspan="4"><strong class="report-total-count">Total lunas (${lunas.length}&nbsp;pesanan)</strong></td>
       <td class="num nowrap-cell" data-label="Total"><strong>${rp(omzet)}</strong></td></tr></tfoot></table>`
     :'<div class="empty">Belum ada penjualan. Coba periode lain atau terima pesanan baru.</div>';
   $$("[data-void]").forEach(b=>b.onclick=()=>openVoid(b.dataset.void));
