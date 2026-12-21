@@ -33,7 +33,7 @@ test("Gemini: toast umum di bawah heading, toast stok amber, batal tetap bawah",
 });
 
 test("Gemini: harga satuan @Rp, hitungan item, Draf tersimpan", () => {
-  assert.ok(app.includes('<span class="unit-price">@${rp(i.price)}</span>'));
+  assert.ok(app.includes('class="unit-price price-edit num"'));
   assert.ok(css.includes(".unit-price{display:block;"));
   assert.ok(app.includes('`${itemCount} item`'));
   assert.ok(ai.includes("item). Cek dulu, lalu tekan Bayar."));
@@ -42,6 +42,6 @@ test("Gemini: harga satuan @Rp, hitungan item, Draf tersimpan", () => {
   assert.ok(!app.includes('"Tersimpan "+fmtTime'));
 });
 
-test("SW cache naik v16", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v17"'));
+test("SW cache naik v18", () => {
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v18"'));
 });

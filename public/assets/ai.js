@@ -6,6 +6,7 @@ function aiMetaText(d){
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
     : d.mode === "gemini-live" ? "AI Gemini tersambung"
+    : currentAiProvider ? "AI "+currentAiProvider+" tersambung · dicek lokal"
     : "Bantuan lokal dipakai · AI server belum berhasil";
   return mode;
 }
@@ -304,7 +305,7 @@ if(txForm) txForm.onsubmit = async e => {
     const d = await aiPost("/api/ai/parse-transaction",
       { text, products: TL.S.products, customers: TL.S.customers });
     meta.textContent = aiMetaText(d);
-    setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":null);
+    setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":currentAiProvider);
     note.textContent = d.note || "";
     /* Pelanggan dipertahankan: hanya diganti bila AI menemukan pelanggan
        yang ada di Data. Nama tak dikenal / tidak disebut tidak menghapus
@@ -365,14 +366,18 @@ if(txForm) txForm.onsubmit = async e => {
       note.classList.remove("stock-warning"); note.classList.add("stock-danger");
       note.textContent = msg;
       TL.toast(msg);
-    } else if(cappedMsgs.length || (d.capped && d.capped.length)){
-      if(!cappedMsgs.length) cappedMsgs.push(...d.capped);
+    } else if(cappedMsgs.length || (d.capped && d.capped.length) || (d.outOfStock && d.outOfStock.length) || (d.unknown && d.unknown.length)){
+      /* Stok habis / menu asing TIDAK boleh tertimpa toast sukses:
+         toast amber menyebut yang habis + yang berhasil masuk. */
+      const warnMsgs=[...(d.outOfStock||[]),...cappedMsgs,...(d.capped||[]).filter(m=>!cappedMsgs.includes(m)),
+        ...(d.unknown||[]).map(u=>`Menu \u201C${u}\u201D belum ada di Data`)];
       note.dataset.capCodes=JSON.stringify(d.items.map(i=>i.code));
       note.classList.remove("stock-danger"); note.classList.add("stock-warning");
-      note.textContent = cappedMsgs.join("; ") + (newItems.length
+      note.textContent = warnMsgs.join("; ") + (newItems.length
         ? ". Cek dulu sebelum bayar ya."
         : ". Pesanan masih kosong, pilih menu lain yang stoknya ada ya.");
-      TL.toast(cappedMsgs.join("; ") + ".",null,"toast-warn");
+      const masuk=newItems.map(i=>`${i.name} ${i.qty} masuk pesanan`).join(", ");
+      TL.toast(warnMsgs.join("; ") + "." + (masuk ? " "+masuk+"." : ""),null,"toast-warn");
     } else {
       delete note.dataset.capCodes;
       note.classList.remove("stock-warning","stock-danger");

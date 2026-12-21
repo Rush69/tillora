@@ -136,7 +136,7 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .qty{display:flex;align-items:center;gap:6px}
 .qty button{width:26px;height:26px;border:1px solid var(--hairline);background:var(--surface);border-radius:6px}
 .qty input{width:44px;text-align:center;padding:4px}
-.price-edit{width:96px;text-align:right;padding:4px 6px;border-color:transparent}
+.price-edit{width:104px;text-align:left;padding:2px 4px;border-color:transparent;background:transparent}
 .price-edit:hover,.price-edit:focus{border-color:var(--hairline)}
 .remove{border:0;background:none;color:var(--secondary)}
 .ticket-empty{padding:28px 8px;text-align:center;color:var(--secondary)}
@@ -257,7 +257,7 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
   .t-item{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 10px}
   .t-item .qty{grid-column:2;grid-row:2}
   .t-item>div:last-child{grid-column:3;grid-row:1/span 2;text-align:right}
-  .price-edit{width:78px}
+  .price-edit{width:92px}
   .t-item .name{overflow-wrap:anywhere}
 }
 

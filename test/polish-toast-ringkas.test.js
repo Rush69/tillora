@@ -34,5 +34,5 @@ test("note parser mengutip menu asing", () => {
 });
 
 test("SW v17", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v17"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v18"'));
 });

@@ -839,12 +839,11 @@ function renderTicket(feedCode){
     const stock=prod?prod.stock??0:null,over=stock!=null&&i.qty>stock,atMax=stock!=null&&stock>0&&i.qty>=stock;
     return `<div class="t-item ${feedCode===i.code?"feed":""}">
     ${img?`<img class="t-thumb" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="t-thumb-empty"></span>'}
-    <div><span class="name">${i.name}</span><span class="code">${i.code}${over?` <span class="badge stock-warn">Stok cuma ${stock}</span>`:atMax?` <span class="badge stock-max">Qty disesuaikan · dibatasi stok maks ${stock}</span>`:""}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span><span class="unit-price">@${rp(i.price)}</span></div>
+    <div><span class="name">${i.name}</span><span class="code">${i.code}${over?` <span class="badge stock-warn">Stok cuma ${stock}</span>`:atMax?` <span class="badge stock-max">Qty disesuaikan · dibatasi stok maks ${stock}</span>`:""}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span><input class="unit-price price-edit num" data-price="${idx}" type="text" inputmode="numeric" value="@${rp(i.price)}" aria-label="Harga ${i.name}"></div>
     <div class="qty"><button data-dec="${idx}" aria-label="Kurangi">−</button>
       <input data-qty="${idx}" type="number" min="1" max="${stock??""}" value="${i.qty}" aria-label="Jumlah ${i.name}">
       <button data-inc="${idx}" aria-label="Tambah" ${atMax||over?"disabled aria-disabled=\"true\" title=\"Sudah dibatasi stok maks\"":""}>+</button></div>
-    <div><input class="price-edit num" data-price="${idx}" type="number" min="0" step="500" value="${i.price}" aria-label="Harga ${i.name}">
-      <div class="num" style="text-align:right;font-weight:700">${rp(i.qty*i.price)}</div>
+    <div><div class="num" style="text-align:right;font-weight:700">${rp(i.qty*i.price)}</div>
       <button class="remove" data-remove="${idx}" aria-label="Hapus ${i.name}">hapus</button></div>
   </div>`;}).join("");
   const{sub,disc,total}=totals();
@@ -904,7 +903,7 @@ function renderTicket(feedCode){
     if(v>stock){v=stock;toast(`Qty ${i.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn");}
     if(v>0){i.qty=v;autosave();renderTicket();}else inp.value=i.qty;};});
   box.querySelectorAll("[data-price]").forEach(inp=>inp.onchange=()=>{
-    const i=S.draft.items[+inp.dataset.price],v=+inp.value;
+    const i=S.draft.items[+inp.dataset.price],v=parseInt(String(inp.value).replace(/[^0-9]/g,""),10);
     if(v>=0){i.price=v;i.edited=v!==i.masterPrice;autosave();renderTicket();
       if(i.edited)toast(`Harga ${i.name} diganti dari ${rp(i.masterPrice)}. Perubahan ini tercatat.`);}});
   box.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{

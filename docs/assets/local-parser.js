@@ -102,11 +102,17 @@ function parseTransaction(text, catalog){
     while(rest.trim() && guard++ < 8){
       const m = rest.match(/^\s*(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)?\s*(x|pcs|buah|gelas|porsi)?\s+(.+)$/);
       if(!m) break;
-      const qty = m[1] ? (WORD_NUM[m[1]] ?? parseInt(m[1],10)) : 1;
+      let qty = m[1] ? (WORD_NUM[m[1]] ?? parseInt(m[1],10)) : 1;
       const tail = m[3];
       // coba potong tail di angka berikutnya untuk item berikutnya
       const nextQty = tail.search(/\s(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+[a-z]/);
-      const chunk = nextQty > 0 ? tail.slice(0,nextQty) : tail;
+      let chunk = nextQty > 0 ? tail.slice(0,nextQty) : tail;
+      /* Qty di belakang nama juga sah: "kopi susu 2 maya",
+         "cinnamon roll 3" — jangan diam-diam jadi qty 1. */
+      if(!m[1]){
+        const tq = norm(chunk).match(/^(.+?)\s+(?:x\s*)?(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)$/);
+        if(tq){ chunk = tq[1]; qty = WORD_NUM[tq[2]] ?? parseInt(tq[2],10); }
+      }
       if(norm(chunk)==="roti"){
         const options = rotiOptions(products);
         const exAmb = ambiguities.find(a=>a.term==="roti");
