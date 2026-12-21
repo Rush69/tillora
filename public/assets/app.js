@@ -329,10 +329,28 @@ function enter(){
   $("#dash-tape").innerHTML='<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   setTimeout(()=>go("dashboard"),350);
 }
-/* Keluar (palette cari menu/halaman, di bawah Beranda): hapus sesi
-   server (cookie HttpOnly) + sesi lokal (user kasir, PIN, sinkron),
-   balik ke login PIN. Data usaha tidak dihapus. */
+/* Keluar tetap di palette cari menu/halaman (di bawah Beranda, divider
+   + ikon, label "Ganti shift / Keluar (nama kasir aktif)"): hanya sesi
+   yang dihapus — sesi server (cookie HttpOnly) + sesi lokal (user
+   kasir, PIN, sinkron) — balik ke login PIN. Data usaha dan draft
+   pesanan tidak dihapus. Ada pesanan belum dibayar → konfirmasi dulu,
+   supaya kasir tidak keluar tanpa sadar di tengah transaksi. */
 let logoutBusy=false;
+function requestLogout(){
+  if(logoutBusy)return;
+  if(S.draft.items.length){
+    const n=S.draft.items.reduce((a,i)=>a+i.qty,0);
+    $("#logout-text").textContent=`Masih ada pesanan belum dibayar (${n} item, ${rp(totals().total)}). Pesanan tetap tersimpan di perangkat ini dan bisa dilanjutkan kasir berikutnya — yang dihapus hanya sesi login. Keluar sekarang?`;
+    $("#logout-modal").hidden=false;
+    $("#logout-cancel").focus();
+    return;
+  }
+  logout();
+}
+function closeLogoutConfirm(){$("#logout-modal").hidden=true;}
+$("#logout-cancel").onclick=closeLogoutConfirm;
+$("#logout-modal").addEventListener("click",e=>{if(e.target.id==="logout-modal")closeLogoutConfirm();});
+$("#logout-confirm").onclick=()=>{closeLogoutConfirm();logout();};
 async function logout(){
   if(logoutBusy)return;
   logoutBusy=true;
@@ -569,7 +587,7 @@ function receiptData(tx){
   const tunai=tx.method==="Tunai";
   const cash=tunai?(tx.cash>0?tx.cash:tx.total):0;
   const change=tunai?Math.max(0,tx.change??(cash-tx.total)):0;
-  const kasirRaw=String(tx.user||"").trim();
+  const kasirRaw=String(tx.cashier||tx.user||"").trim();
   /* Login demo generik tidak tampil dobel "Kasir: Kasir" di struk. */
   const kasir=!kasirRaw||["kasir","shift pagi"].includes(kasirRaw.toLowerCase())
     ?"Utama":kasirRaw.charAt(0).toUpperCase()+kasirRaw.slice(1);
@@ -862,7 +880,10 @@ function pay(){
   if(S.draft.method==="Tunai"&&cash>0&&cash<total){toast(`Uangnya masih kurang ${rp(total-cash)}.`);return;}
   const id="INV-"+(++S.seq);
   const tx={id,date:new Date().toISOString(),customer:S.draft.customer?S.draft.customer.name:"Pelanggan umum",
-    method:S.draft.method,items:JSON.parse(JSON.stringify(S.draft.items)),subtotal:sub,discount:disc,total,status:"lunas",user:S.user||"kasir",
+    method:S.draft.method,items:JSON.parse(JSON.stringify(S.draft.items)),subtotal:sub,discount:disc,total,status:"lunas",
+    /* Nama kasir aktif saat bayar dicatat di transaksi, tampil di struk
+       (cashier = field eksplisit, user dipertahankan untuk data lama). */
+    cashier:S.user||"kasir",user:S.user||"kasir",
     cash:S.draft.method==="Tunai"&&cash>0?cash:0,change:S.draft.method==="Tunai"&&cash>0?Math.max(0,cash-total):0};
   S.transactions.push(tx);
   for(const i of tx.items){const p=S.products.find(x=>x.code===i.code);if(p)p.stock=Math.max(0,(p.stock??0)-i.qty);}
@@ -1022,7 +1043,10 @@ const commands=[
   {label:"Laporan bulan ini",run:()=>go("report")},
   {label:"Bayar pesanan",shortcut:"F8",run:()=>{go("transaksi");pay();}},
   {label:"Beranda",run:()=>go("dashboard")},
-  {label:"Keluar",keywords:"keluar logout kasir",danger:true,run:()=>logout()}];
+  {label:"Ganti shift / Keluar",labelFn:()=>`Ganti shift / Keluar${S.user?` (${S.user})`:""}`,
+   keywords:"keluar logout kasir ganti shift",danger:true,divider:true,
+   icon:'<svg class="cmd-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+   run:()=>requestLogout()}];
 function visibleCommands(){
   /* Bayar tidak ditawarkan kalau keranjang kosong atau lagi di Laporan. */
   return commands.filter(c=>c.label!=="Bayar pesanan"||(S.draft.items.length>0&&overStockItems().length===0&&$("#view-report").hidden));
@@ -1035,8 +1059,9 @@ function openPalette(){
 }
 function closePalette(){$("#palette").hidden=true;}
 function renderPalette(q){
-  const list=visibleCommands().filter(c=>(c.label+" "+(c.keywords||"")).toLowerCase().includes(q.toLowerCase()));
-  $("#palette-list").innerHTML=list.map((c,i)=>`<li><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}${c.danger?" cmd-danger":""}">${c.label}${c.shortcut&&!isMobile()?` (${c.shortcut})`:""}</button></li>`).join("")
+  const labelOf=c=>c.labelFn?c.labelFn():c.label;
+  const list=visibleCommands().filter(c=>(labelOf(c)+" "+(c.keywords||"")).toLowerCase().includes(q.toLowerCase()));
+  $("#palette-list").innerHTML=list.map((c,i)=>`<li${c.divider&&i>0?' class="cmd-divider"':""}><button data-cmd="${commands.indexOf(c)}" class="${i===0?"sel":""}${c.danger?" cmd-danger":""}">${c.icon||""}<span>${escHtml(labelOf(c))}</span>${c.shortcut&&!isMobile()?` (${c.shortcut})`:""}</button></li>`).join("")
     ||'<li class="empty">Menu tidak ditemukan.</li>';
   $$("#palette-list [data-cmd]").forEach(b=>b.onclick=()=>{closePalette();commands[+b.dataset.cmd].run();});
 }
@@ -1055,7 +1080,7 @@ document.addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openPalette();}
   else if(e.key==="F2"){e.preventDefault();go("transaksi");}
   else if(e.key==="F8"){e.preventDefault();if(!$("#view-transaksi").hidden)pay();else go("transaksi");}
-  else if(e.key==="Escape"){closePalette();}
+  else if(e.key==="Escape"){closePalette();closeLogoutConfirm();}
 });
 
 /* mulai */

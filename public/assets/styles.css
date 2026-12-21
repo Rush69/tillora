@@ -173,9 +173,12 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .palette-card ul{list-style:none;margin:8px 0 0;padding:0}
 .palette-card li button{width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:var(--r);font-weight:600}
 .palette-card li button.sel{background:var(--canvas)}
-/* Keluar di palette (di bawah Beranda): merah supaya jelas beda dari navigasi */
-.palette-card li button.cmd-danger{color:var(--error);font-weight:800;min-height:44px}
+/* Ganti shift / Keluar di palette (di bawah Beranda): divider memisahkan
+   dari navigasi, ikon pintu keluar, merah supaya jelas beda. */
+.palette-card li.cmd-divider{border-top:1px solid var(--hairline);margin-top:6px;padding-top:6px}
+.palette-card li button.cmd-danger{color:var(--error);font-weight:800;min-height:44px;display:flex;align-items:center;gap:10px}
 .palette-card li button.cmd-danger:hover{background:#FEF2F2}
+.palette-card .cmd-icon{width:18px;height:18px;flex:0 0 auto}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;background:var(--ink);color:#fff;border-radius:var(--pill);padding:11px 18px;z-index:70;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}
 .toast button{background:none;border:0;color:#FDE68A;font-weight:800}
 .skeleton{height:16px;border-radius:4px;background:linear-gradient(90deg,#ECEAE4,#F7F5EF,#ECEAE4);margin:10px 0;animation:shimmer 1.2s infinite}
