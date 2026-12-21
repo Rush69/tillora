@@ -247,6 +247,10 @@ function saveAiTxText(){ try{ localStorage.setItem(AI_TX_KEY, aiTxInput?aiTxInpu
 if(aiTxInput){
   try{ const saved=localStorage.getItem(AI_TX_KEY); if(saved&&!aiTxInput.value)aiTxInput.value=saved; }catch{}
 }
+if(aiTxInput)aiTxInput.addEventListener("keydown",e=>{
+  /* Textarea 2 baris: Enter tetap Isi pesanan, Shift+Enter baris baru. */
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();txForm&&txForm.requestSubmit?txForm.requestSubmit():txForm&&txForm.dispatchEvent(new Event("submit",{cancelable:true}));}
+});
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
   saveAiTxText();
   const note=$ai("#ai-tx-note");

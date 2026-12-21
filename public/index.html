@@ -137,7 +137,7 @@
         <h1 class="headline">Pilih menu, cek, lalu bayar.</h1>
         <form id="ai-tx-form" class="panel ai-panel" onsubmit="return false">
           <div class="ai-head"><strong id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal</strong><span class="ai-meta" id="ai-tx-meta">ketik atau bicara, cek dulu sebelum bayar</span></div>
-          <div class="ai-row"><input id="ai-tx-input" placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina" autocomplete="off">
+          <div class="ai-row"><textarea id="ai-tx-input" rows="2" placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina" autocomplete="off" aria-label="Tulis pesanan"></textarea>
           <button class="btn voice-btn" type="button" id="ai-voice-btn" aria-pressed="false" aria-label="Isi pesanan pakai suara"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="ai-voice-label">Suara</span></button>
           <button class="btn primary" type="submit">Isi pesanan</button></div>
           <p class="hint" id="ai-tx-note">Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.</p>

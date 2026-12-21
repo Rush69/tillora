@@ -228,8 +228,9 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .ai-meta{font:12px "JetBrains Mono",monospace;color:#6B6862}
 .ai-head .btn{margin-left:auto}
 .ai-row{display:flex;gap:10px}
-.ai-row input{flex:1;min-width:0;padding:12px 14px;border:1px solid #E5E2DC;border-radius:6px;font:inherit;background:#F4F3EF}
-.ai-row input:focus{outline:2px solid #1B4332;outline-offset:1px;background:#fff}
+.ai-row input,.ai-row textarea{flex:1;min-width:0;padding:12px 14px;border:1px solid #E5E2DC;border-radius:6px;font:inherit;background:#F4F3EF}
+.ai-row textarea{resize:none;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4;min-height:3.2em}
+.ai-row input:focus,.ai-row textarea:focus{outline:2px solid #1B4332;outline-offset:1px;background:#fff}
 .insight-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .insight{background:#F4F3EF;border:1px solid #E5E2DC;border-radius:12px;padding:14px}
 .insight strong{display:block;margin-bottom:6px}
@@ -374,7 +375,7 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
 .voice-btn.sending{opacity:.65}
 @media(max-width:760px){
   #ai-tx-form .ai-row{flex-direction:row;flex-wrap:wrap}
-  #ai-tx-form .ai-row input{flex:1 1 100%}
+  #ai-tx-form .ai-row input,#ai-tx-form .ai-row textarea{flex:1 1 100%}
   #ai-tx-form .ai-row .btn{flex:1;width:auto}
 }
 

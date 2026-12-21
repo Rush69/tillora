@@ -342,6 +342,9 @@ function toast(msg,undo,variant){
 
 /* ---------- navigasi ---------- */
 const views=["dashboard","master","transaksi","report"];
+const VIEW_KEY="tillora-last-view";
+let currentView=null;
+try{const v=localStorage.getItem(VIEW_KEY);if(views.includes(v))currentView=v;}catch{}
 let customerFocusTimer;
 function focusCustomerFirst(){
   const input=$("#cust-input");if(!input)return;
@@ -355,6 +358,12 @@ function focusCustomerFirst(){
   if(!touchFirst)input.focus({preventScroll:true});
 }
 function go(v,options={}){
+  if(!views.includes(v))v="dashboard";
+  /* View yang sama (sync/session/visibility) jangan di-render ulang
+     dari nol: itu sumber flicker Beranda/Pesanan saat PWA dibuka lagi. */
+  if(v===currentView&&!$("#app").hidden&&!$("#view-"+v).hidden&&!options.force)return;
+  currentView=v;
+  try{localStorage.setItem(VIEW_KEY,v);}catch{}
   /* Pindah menu keluar Transaksi → struk LUNAS dibersihkan permanen;
      balik ke Transaksi tidak menampilkannya lagi, hanya Bayar baru yang bisa. */
   if(v!=="transaksi")hideReceipt();
@@ -413,12 +422,13 @@ $("#login-form").onsubmit=async e=>{
   }
 };
 function enter(){
-  $("#view-login").hidden=true;$("#app").hidden=false;
   $("#user-name").textContent=S.user||"Kasir";
-  // skeleton singkat: state loading yang jujur
-  $("#dash-headline").textContent="Sebentar, lagi disiapkan…";
-  $("#dash-tape").innerHTML='<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
-  setTimeout(()=>go("dashboard"),350);
+  /* Sudah di dalam app (cek sesi/sync ulang): jangan reset ke Beranda. */
+  if(!$("#app").hidden)return;
+  $("#view-login").hidden=true;$("#app").hidden=false;
+  /* Buka PWA lagi: langsung view terakhir kasir (mis. Pesanan),
+     tanpa skeleton Beranda 350ms yang bikin flicker. */
+  go(currentView||"dashboard",{force:true});
 }
 /* Keluar tetap di palette cari menu/halaman (di bawah Beranda, divider
    + ikon, label "Ganti shift / Keluar (nama kasir aktif)"): hanya sesi
