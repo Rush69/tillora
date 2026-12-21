@@ -84,7 +84,7 @@ test("upload foto produk: preview, kompres, ganti foto existing", ()=>{
 
 test("struk LUNAS hilang saat pindah menu, tidak balik sendiri", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
-  const go = app.match(/function go\(v\)\{([\s\S]*?)\n\}/)[1];
+  const go = app.match(/function go\(v,options=\{\}\)\{([\s\S]*?)\n\}/)[1];
   assert.ok(go.includes('if(v!=="transaksi")hideReceipt();'));
   // hideReceipt mengosongkan teks, jadi balik Transaksi tidak bisa memunculkan struk lama
   assert.ok(app.includes('receipt.hidden=true;receipt.textContent="";receipt.classList.remove("tear");'));

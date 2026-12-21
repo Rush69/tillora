@@ -5,11 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Tillora — Kasir cafe dibantu AI</title>
 <meta name="description" content="Tillora: kasir cafe satu layar dibantu AI — catat pesanan, bayar, lalu lihat laporan.">
+<meta name="theme-color" content="#1B4332">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tillora">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/logo-t.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" href="assets/logo-t.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -28,6 +35,7 @@
       <button class="btn primary big" type="submit">Masuk <kbd>Enter</kbd></button>
     </form>
     <p class="hint">Ini demo. Data contoh hanya tersimpan di HP/browser ini.</p>
+    <button class="btn install-app" type="button" data-install-app hidden><span aria-hidden="true">↓</span> Install aplikasi Tillora</button>
   </div>
 </section>
 
@@ -63,6 +71,7 @@
         <button class="btn primary" data-go="transaksi">+ Pesanan baru <kbd>F2</kbd></button>
         <button class="btn" data-go="master">+ Tambah data</button>
         <button class="btn quick-report" data-go="report">Laporan bulan ini</button>
+        <button class="btn install-app" type="button" data-install-app hidden><span aria-hidden="true">↓</span> Install aplikasi Tillora</button>
       </div>
       <h2 class="section-title">Transaksi terakhir</h2>
       <p class="hint" id="dash-tape-sub"></p>
@@ -278,5 +287,6 @@
 <script src="assets/app.js"></script>
 <script src="assets/local-parser.js"></script>
 <script src="assets/ai.js"></script>
+<script src="assets/pwa.js"></script>
 </body>
 </html>

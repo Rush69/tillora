@@ -40,13 +40,27 @@ pun + kata sandi apa pun (auth sungguhan belum ada).
 
 ```
 public/            UI Tillora — konsep Tactile Ledger (login/dashboard/master/transaksi/report)
+  manifest.webmanifest + sw.js  PWA installable (nama launcher: Tillora)
+  assets/icons/    ikon launcher 192/512 any + maskable + Apple touch
   assets/app.js    state demo localStorage, ticket, report, export CSV
   assets/ai.js     panel AI copilot (draft transaksi, master, insight)
+  assets/pwa.js    service worker + tombol Install saat prompt tersedia
 server.js          HTTP stdlib: static + /api/health + /api/ai/*
 lib/parser.js      parser lokal + insight lokal (fallback)
 lib/nebius.js      adapter Token Factory, timeout, validasi JSON
 test/              node --test
 ```
+
+## PWA / Install aplikasi
+
+Tillora bisa dipasang ke launcher HP sebagai aplikasi **Tillora**
+(`name` + `short_name` manifest sama-sama `Tillora`, ikon logo T
+192/512 `any` + `maskable`, tema `#1B4332`, latar `#F4F3EF`).
+Tombol **Install aplikasi Tillora** hanya muncul bila browser
+mengirim `beforeinstallprompt`; setelah terpasang tombol hilang.
+Service worker menyimpan app shell untuk buka offline, tetapi
+`/api/*` selalu network `no-store` dan request non-GET tidak
+pernah masuk cache, jadi health/AI tidak basi.
 
 Endpoint: `GET /api/health`, `POST /api/ai/parse-transaction`,
 `POST /api/ai/parse-master`, `POST /api/ai/insight`.

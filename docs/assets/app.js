@@ -155,7 +155,19 @@ function toast(msg,undo,variant){
 
 /* ---------- navigasi ---------- */
 const views=["dashboard","master","transaksi","report"];
-function go(v){
+let customerFocusTimer;
+function focusCustomerFirst(){
+  const input=$("#cust-input");if(!input)return;
+  input.classList.add("next-focus");
+  clearTimeout(customerFocusTimer);
+  customerFocusTimer=setTimeout(()=>input.classList.remove("next-focus"),2600);
+  /* Desktop: fokus sungguhan ke nama pelanggan.
+     HP/tablet sentuh: jangan paksa keyboard muncul; cukup tandai
+     kolom pelanggan sebagai langkah pertama, kasir tap sendiri. */
+  const touchFirst=window.matchMedia("(pointer: coarse)").matches||window.matchMedia("(max-width:1023px)").matches;
+  if(!touchFirst)input.focus({preventScroll:true});
+}
+function go(v,options={}){
   /* Pindah menu keluar Transaksi → struk LUNAS dibersihkan permanen;
      balik ke Transaksi tidak menampilkannya lagi, hanya Bayar baru yang bisa. */
   if(v!=="transaksi")hideReceipt();
@@ -163,7 +175,7 @@ function go(v){
   $$(".pill [data-nav]").forEach(b=>b.classList.toggle("on",b.dataset.nav===v));
   if(v==="dashboard")renderDashboard();
   if(v==="master")renderMaster();
-  if(v==="transaksi"){renderTicket();renderFrequent();setTimeout(()=>$("#item-input").focus(),30);}
+  if(v==="transaksi"){renderTicket();renderFrequent();if(options.focus!=="item")setTimeout(focusCustomerFirst,30);}
   if(v==="report")renderReport();
   window.scrollTo({top:0});
 }
@@ -213,7 +225,7 @@ function renderDashboard(){
 $("#dash-command").onsubmit=e=>{
   e.preventDefault();const q=$("#dash-input").value.trim();
   if(q.startsWith("+")){go("master");$("#m-name").value=q.slice(1).trim();$("#m-name").focus();}
-  else{go("transaksi");$("#item-input").value=q;$("#item-input").dispatchEvent(new Event("input"));}
+  else{go("transaksi",{focus:"item"});$("#item-input").value=q;$("#item-input").dispatchEvent(new Event("input"));$("#item-input").focus({preventScroll:true});}
 };
 
 /* ---------- foto produk ---------- */
@@ -662,6 +674,7 @@ function combo(input,list,source,onPick,extra){
   });
   return{close};
 }
+$("#cust-input").addEventListener("focus",e=>e.currentTarget.classList.remove("next-focus"));
 combo($("#cust-input"),$("#cust-list"),()=>S.customers,c=>{
   if(c){S.draft.customer=c;$("#cust-input").value=c.name;autosave();renderTicket();$("#item-input").focus();}
 },name=>{
@@ -714,7 +727,7 @@ function pay(){
   $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;
   $("#sticky-count").textContent="Keranjang kosong";$("#sticky-total").textContent=rp(0);
   setTimeout(()=>{renderTicket();$("#draft-badge").textContent="● Belum dibayar";$("#draft-badge").className="badge amber";
-    $("#item-input").focus();},900);
+    focusCustomerFirst();},900);
   toast(`Pembayaran ${rp(total)} selesai. Struknya siap.`);
 }
 $("#pay-btn").onclick=pay;

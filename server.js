@@ -9,7 +9,7 @@ const { config } = require("./lib/nebius");
 
 const ROOT = path.join(__dirname, "public");
 const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript",
-  ".json":"application/json", ".png":"image/png", ".svg":"image/svg+xml", ".ico":"image/x-icon" };
+  ".json":"application/json", ".webmanifest":"application/manifest+json", ".png":"image/png", ".svg":"image/svg+xml", ".ico":"image/x-icon" };
 function loadEnv(){
   try{
     for(const line of fs.readFileSync(path.join(__dirname,".env"),"utf8").split(/\r?\n/)){

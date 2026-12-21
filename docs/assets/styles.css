@@ -531,3 +531,13 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 #report-summary{line-height:1.55}
 .summary-part,.report-total-count{white-space:nowrap}
 .receipt-refund>span:first-child{overflow-wrap:anywhere}
+
+/* PWA install: hanya tampil saat browser menawarkan prompt. */
+.install-app{align-items:center;gap:8px;border-color:#B9D8C2;background:#EAF3ED;color:var(--primary);font-weight:800}
+.install-app:not([hidden]){display:inline-flex}
+.login-card .install-app{width:100%;justify-content:center;margin-top:14px;padding:12px 14px}
+.install-app:disabled{opacity:.6;cursor:wait}
+
+/* Langkah pertama Pesanan: nama pelanggan. Di HP ini penanda visual saja,
+   bukan autofocus yang memaksa keyboard muncul. */
+#cust-input.next-focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(27,67,50,.18);background:#F7FBF7}
