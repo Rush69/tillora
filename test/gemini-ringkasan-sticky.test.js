@@ -27,7 +27,7 @@ test("ringkasan stok urut naik, kritis duluan, nama sama tidak dobel", () => {
       { name: "Croissant", stock: 5 },
     ]);
     const stok = d.insights.find(i => i.title.includes("Stok"));
-    assert.equal(stok.title, "Stok kritis, siapkan lagi");
+    assert.equal(stok.title, "Stok mulai habis");
     assert.ok(stok.body.indexOf("Cinnamon Roll sisa 2 (kritis)") <
               stok.body.indexOf("Matcha Latte sisa 3 (kritis)"));
     assert.ok(stok.body.indexOf("Matcha Latte sisa 3 (kritis)") <
@@ -74,11 +74,11 @@ test("ikon/copy bantu konsisten: ✦ di tiga panel, pola dibantu lokal/AI Nebius
   const html = read("public/index.html"), ai = read("public/assets/ai.js");
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
-  assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
+  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(html.includes('class="ai-insight-icon" aria-hidden="true">✦</span>'));
   assert.ok(ai.includes('"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider'));
   assert.ok(ai.includes('"✦ Tulis saja, dibantu AI "+provider'));
-  assert.ok(ai.includes('insight.textContent="✦ Ringkasan otomatis"'));
+  assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
   assert.ok(!html.includes("bantuan lokal bantu isi") && !ai.includes("bantuan lokal bantu isi"));
 });
 
@@ -87,5 +87,5 @@ test("docs/ ikut membawa perubahan yang sama + cache SW v5", () => {
                      "assets/local-parser.js", "index.html", "sw.js"]) {
     assert.equal(read("docs/" + rel), read("public/" + rel), rel);
   }
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v18"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
 });

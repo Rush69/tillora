@@ -56,7 +56,7 @@ function setAiHeadings(provider){
   ].includes(note.textContent))note.textContent=aiTxNoteText();
   if(tx)tx.textContent=provider?"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider:"✦ Tulis atau ucapkan pesanan, dibantu lokal";
   if(master)master.textContent=provider?"✦ Tulis saja, dibantu AI "+provider:"✦ Tulis saja, dibantu lokal";
-  if(insight)insight.textContent="✦ Ringkasan otomatis";
+  if(insight)insight.textContent="Ringkasan otomatis";
   if(mode){mode.textContent=provider?"AI "+provider:"Bantuan lokal";mode.classList.toggle("live",!!provider);}
 }
 async function refreshAiMode(attempt=0){
@@ -438,7 +438,7 @@ if(insightBtn) insightBtn.onclick = async () => {
       { transactions: TL.reportRows(), products: TL.S.products, favorites: TL.FREQUENT || [] });
     /* Badge di judul sudah bilang Bantuan lokal/AI live: meta tidak
        mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
-    meta.textContent = "berdasarkan periode ini";
+    meta.textContent = "periode ini";
     if(d.mode === "nebius-live") setAiHeadings("Nebius");
     else if(d.mode === "gemini-live") setAiHeadings("Gemini");
     else refreshAiMode(); /* fallback lokal: heading ikut health, bukan vonis lokal */

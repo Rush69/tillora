@@ -205,6 +205,8 @@ function localInsight(data){
   const byName = new Map(products.map(p=>[p.name,p]));
   const favoriteCodes = new Set((data && data.favorites) || []);
   const isFavorite = name => { const p = byName.get(name); return !!(p && favoriteCodes.has(p.code)); };
+  if(!top.length) insights.push({ title:"Menu paling laris",
+      body:"Belum ada penjualan lunas pada periode ini." });
   if(top.length){
     const belumFavorit = top.filter(([n])=>!isFavorite(n)).map(([n])=>n);
     const favNote = !favoriteCodes.size
@@ -216,10 +218,10 @@ function localInsight(data){
       body:`${top.map(([n,q])=>`${n} (${q} terjual)`).join(", ")}. ${favNote}` });
   }
   if(lowStock.length) insights.push({
-    title: lowStock.some(p=>p.stock<=3) ? "Stok kritis, siapkan lagi" : "Stok mulai habis",
+    title:"Stok mulai habis",
     body: lowStock.map(p=>`${p.name} sisa ${p.stock}${p.stock<=3?" (kritis)":" (menipis)"}`).join(", ")
       +". Siapkan stok lagi sebelum kehabisan." });
-  else insights.push({ title:"Stok aman", body:"Di data contoh ini belum ada stok yang menipis." });
+  else insights.push({ title:"Stok mulai habis", body:"Di data contoh ini belum ada stok yang menipis." });
   /* Jangkar promo: menu laris yang stoknya masih aman (>5) kalau ada;
      pendamping: menu lain yang juga laku dan stoknya aman (>=10),
      supaya promo tidak mendorong menu yang hampir habis. */
@@ -249,7 +251,10 @@ function localInsight(data){
     : top.length
       ? `Stok menu pendamping lagi tipis, tahan dulu promo paket ${anchor}. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
       : "Penjualan masih terlalu sedikit untuk memberi saran promo." });
-  return { omzet, transactions:lunas.length, average:avg, topProducts:top.map(([name,qty])=>({name,qty})), lowStock, insights };
+  return { omzet, transactions:lunas.length, average:avg, topProducts:top.map(([name,qty])=>({name,qty})), lowStock,
+    favoriteNames: products.filter(p=>favoriteCodes.has(p.code)).map(p=>p.name),
+    nonFavoriteTop: top.filter(([n])=>!isFavorite(n)).map(([name,qty])=>({name,qty})),
+    menuNames: [...new Set(products.map(p=>p.name).filter(Boolean))], insights };
 }
 
 (function(g){ const api={ parseTransaction, parseMaster, localInsight, norm };

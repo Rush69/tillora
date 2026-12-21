@@ -489,7 +489,7 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   // heading jujur parser lokal saat fallback, AI Nebius hanya saat live
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
-  assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
+  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(provider)"));
   assert.ok(ai.includes("setAiHeadings(provider)"));
   // health gagal sesaat tidak menurunkan heading provider yang terbukti
@@ -548,11 +548,11 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon ✦ sa
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   // judul ringkasan, bukan Saran parser lokal; badge mode jujur
-  assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis</strong>'));
+  assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis</strong>'));
   assert.ok(!html.includes("Saran dari parser lokal"));
   assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span>'));
   assert.ok(ai.includes('mode.textContent=provider?"AI "+provider:"Bantuan lokal"'));
-  assert.ok(ai.includes('insight.textContent="✦ Ringkasan otomatis"'));
+  assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
   assert.ok(css.includes(".mode-badge{"));
   assert.ok(css.includes(".mode-badge.live{"));
   // ikon lampu + batang grafik inline SVG
@@ -694,7 +694,7 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
   // ringkasan: badge Bantuan lokal tidak diulang meta, tombol jadi Perbarui sesudah dimuat
   const insightHandler = ai.slice(ai.indexOf("const insightBtn"));
   assert.ok(!insightHandler.includes("meta.textContent = aiMetaText(d);"));
-  assert.ok(insightHandler.includes('meta.textContent = "berdasarkan periode ini";'));
+  assert.ok(insightHandler.includes('meta.textContent = "periode ini";'));
   assert.ok(insightHandler.includes('insightBtn.textContent = "Perbarui ringkasan";'));
   assert.ok(insightHandler.includes("favorites: TL.FREQUENT || []"));
   assert.ok(app.includes('const btn=$("#ai-insight-btn");if(btn)btn.textContent="Lihat ringkasan";'));

@@ -46,10 +46,10 @@ test("toast amber habis tidak tertimpa sukses, label Gemini tidak jadi lokal", (
   assert.ok(ai.includes('setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":currentAiProvider)'));
 });
 
-test("harga raw duplikat hilang, unit @Rp tetap bisa diedit, SW v18", () => {
+test("harga raw duplikat hilang, unit @Rp tetap bisa diedit, SW v19", () => {
   const app = read("public/assets/app.js");
   assert.ok(app.includes('class="unit-price price-edit num"'));
   assert.ok(app.includes('value="@${rp(i.price)}"'));
   assert.ok(!app.includes('type="number" min="0" step="500" value="${i.price}"'));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v18"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
 });
