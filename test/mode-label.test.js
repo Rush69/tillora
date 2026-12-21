@@ -48,7 +48,7 @@ test("tombol Ganti shift di kanan bar kasir dan jelas", () => {
 });
 
 test("service worker cache v2 membuang shell basi", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v9"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v10"'));
 });
 
 test("docs/ ikut membawa perbaikan label mode", () => {

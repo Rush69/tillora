@@ -287,9 +287,14 @@ function renderAmbiguity(ambiguities){
   });
 }
 const txForm = $ai("#ai-tx-form");
+let aiTxBusy = false; /* handler sekali jalan: ketuk dobel tidak mengisi 2x */
 if(txForm) txForm.onsubmit = async e => {
   e.preventDefault();
+  if(aiTxBusy) return;
   const text = $ai("#ai-tx-input").value.trim(); if(!text) return;
+  aiTxBusy = true;
+  const submitBtn = txForm.querySelector('button[type="submit"]');
+  if(submitBtn) submitBtn.disabled = true;
   const meta = $ai("#ai-tx-meta"), note = $ai("#ai-tx-note");
   meta.textContent = "Lagi membaca pesanan…"; clearAmbiguity();
   try{
@@ -297,29 +302,42 @@ if(txForm) txForm.onsubmit = async e => {
       { text, products: TL.S.products, customers: TL.S.customers });
     meta.textContent = aiMetaText(d);
     note.textContent = d.note || "";
+    /* Pelanggan dipertahankan: hanya diganti bila AI menemukan pelanggan
+       yang ada di Data. Nama tak dikenal / tidak disebut tidak menghapus
+       pelanggan yang sudah dipilih kasir (Maya jangan jadi umum). */
+    const prevCustomer = TL.S.draft.customer || null;
     if(d.customer){
       const cust = TL.S.customers.find(c=>c.id===d.customer.id) || d.customer;
       TL.S.draft.customer = cust; $ai("#cust-input").value = cust.name;
+    } else if(prevCustomer){
+      $ai("#cust-input").value = prevCustomer.name;
     } else if(d.customerName){
       /* Nama disebut tapi tidak ada di Data: jangan dibuang diam-diam.
          Tampilkan di kolom pelanggan supaya kasir bisa + Tambah. */
-      TL.S.draft.customer = null; $ai("#cust-input").value = d.customerName;
+      $ai("#cust-input").value = d.customerName;
     }
+    const effCustomer = TL.S.draft.customer || null;
     if((!d.items || !d.items.length) && !(d.ambiguities && d.ambiguities.length)){
       /* Teks + pelanggan tetap dipertahankan, draft disimpan. */
       TL.autosave(); TL.renderTicket();
       TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
+    /* Draft AI MENGGANTI isi pesanan, bukan menambah: tekan Isi pesanan
+       lagi dengan teks sama hasilnya sama, tidak dobel 2x. Item dobel
+       dari AI sendiri digabung satu baris. */
     const cappedMsgs = [];
+    const newItems = [];
     for(const it of d.items){
       const prod = TL.S.products.find(x=>x.code===it.code);
       const stock = prod ? (prod.stock ?? 0) : null;
-      const ex = TL.S.draft.items.find(i=>i.code===it.code && i.price===it.price);
+      const ex = newItems.find(i=>i.code===it.code && i.price===it.price);
       const wanted = (ex ? ex.qty : 0) + it.qty;
       const finalQty = stock==null ? wanted : Math.min(wanted, stock);
-      if(stock!=null && wanted>stock) cappedMsgs.push(`Stok ${it.name} cuma ${stock}, jumlah dibatasi ${stock}`);
+      if(stock!=null && wanted>stock && !cappedMsgs.some(m=>m.includes(it.name)))
+        cappedMsgs.push(`Stok ${it.name} cuma ${stock}, jumlah dibatasi ${stock}`);
       if(finalQty<=0) continue;
-      if(ex) ex.qty = finalQty; else TL.S.draft.items.push({...it, qty:finalQty});
+      if(ex) ex.qty = finalQty; else newItems.push({...it, qty:finalQty});
     }
+    TL.S.draft.items = newItems;
     TL.autosave(); TL.renderTicket(d.items.length ? d.items[0].code : undefined);
     renderAmbiguity(d.ambiguities);
     const short = TL.S.draft.items
@@ -338,8 +356,8 @@ if(txForm) txForm.onsubmit = async e => {
       TL.toast(cappedMsgs.join("; ") + ".");
     } else {
       delete note.dataset.capCodes;
-      if(d.customer){
-      TL.toast(`Pesanan diisi untuk ${d.customer.name}${d.customer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`);
+      if(effCustomer){
+      TL.toast(`Pesanan diisi untuk ${effCustomer.name}${effCustomer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`);
     } else if(d.customerName){
       TL.toast(`Pelanggan "${d.customerName}" belum ada di Data, pesanan masih umum. Cek dulu ya.`);
     } else {
@@ -351,12 +369,18 @@ if(txForm) txForm.onsubmit = async e => {
       const first=$ai("#ai-ambiguity .ai-amb-btn"); if(first) first.focus();
     } else $ai("#pay-btn").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
+  finally{ aiTxBusy = false; if(submitBtn) submitBtn.disabled = false; }
 };
 
 const masterForm = $ai("#ai-master-form");
+let aiMasterBusy = false;
 if(masterForm) masterForm.onsubmit = async e => {
   e.preventDefault();
+  if(aiMasterBusy) return;
   const text = $ai("#ai-master-input").value.trim(); if(!text) return;
+  aiMasterBusy = true;
+  const masterBtn = masterForm.querySelector('button[type="submit"]');
+  if(masterBtn) masterBtn.disabled = true;
   const meta = $ai("#ai-master-meta"); meta.textContent = "Lagi membaca…";
   try{
     const d = await aiPost("/api/ai/parse-master", { text });
@@ -365,11 +389,16 @@ if(masterForm) masterForm.onsubmit = async e => {
     $ai("#m-type").dispatchEvent(new Event("change"));
     $ai("#m-name").value = d.name || "";
     $ai("#m-code").value = d.code || "";
-    $ai("#m-cat").value = d.type || "Umum";
+    /* AI bisa balas "member" huruf kecil: samakan ke opsi segmented,
+       kalau tidak renderCatSeg meresetnya jadi Umum. */
+    const catOpts = d.kind === "product" ? ["Minuman","Bakery","Makanan Ringan"] : ["Umum","Member"];
+    $ai("#m-cat").value = catOpts.find(o=>o.toLowerCase()===String(d.type||"").trim().toLowerCase())
+      || (d.kind === "product" ? "Minuman" : "Umum");
     if(window.TL&&TL.renderCatSeg) TL.renderCatSeg();
     if(d.kind === "product") $ai("#m-price").value = d.price || "";
     $ai("#m-name").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
+  finally{ aiMasterBusy = false; if(masterBtn) masterBtn.disabled = false; }
 };
 
 const insightBtn = $ai("#ai-insight-btn");
