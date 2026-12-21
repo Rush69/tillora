@@ -119,5 +119,5 @@ test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", (
      teks dibatasi satu-dua baris */
   assert.ok(css.includes(".toast:has(button){min-width:min(260px,92vw);max-width:92vw}"));
   assert.ok(css.includes(".toast:has(button) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v13"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v14"'));
 });

@@ -144,7 +144,7 @@ async function voiceSend(blob, mimeType){
       body: JSON.stringify({ audioBase64, mimeType }) });
     const d = res.ok ? await res.json().catch(()=>null) : null;
     if(d && d.ok && d.text){
-      input.value = d.text; saveAiTxText();
+      input.value = d.text;
       voiceUi("idle", d.note || "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.");
       input.focus();
     } else {
@@ -242,17 +242,15 @@ if(voiceBtn) voiceBtn.onclick = () => {
 };
 
 const aiTxInput=$ai("#ai-tx-input");
-const AI_TX_KEY="tillora-ai-tx-text";
-function saveAiTxText(){ try{ localStorage.setItem(AI_TX_KEY, aiTxInput?aiTxInput.value:""); }catch{} }
-if(aiTxInput){
-  try{ const saved=localStorage.getItem(AI_TX_KEY); if(saved&&!aiTxInput.value)aiTxInput.value=saved; }catch{}
-}
+/* Kolom AI selalu mulai kosong: teks lama tidak di-restore saat buka
+   Pesanan, hanya contoh placeholder. Kunci lama dibersihkan sekali. */
+try{ localStorage.removeItem("tillora-ai-tx-text"); }catch{}
+if(aiTxInput) aiTxInput.value="";
 if(aiTxInput)aiTxInput.addEventListener("keydown",e=>{
   /* Textarea 2 baris: Enter tetap Isi pesanan, Shift+Enter baris baru. */
   if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();txForm&&txForm.requestSubmit?txForm.requestSubmit():txForm&&txForm.dispatchEvent(new Event("submit",{cancelable:true}));}
 });
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
-  saveAiTxText();
   const note=$ai("#ai-tx-note");
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
     note.textContent=aiTxNoteText();}

@@ -36,10 +36,13 @@ test("heading Gemini tidak turun ke lokal karena health/fallback sesaat", () => 
   assert.ok(ai.includes("else refreshAiMode();"));
 });
 
-test("teks AI + pelanggan draft dipertahankan", () => {
+test("kolom AI mulai kosong, teks lama tidak di-restore", () => {
   const ai = read("public/assets/ai.js");
-  assert.ok(ai.includes('const AI_TX_KEY="tillora-ai-tx-text"'));
-  assert.ok(ai.includes("saveAiTxText();"));
+  assert.ok(ai.includes('localStorage.removeItem("tillora-ai-tx-text")'));
+  assert.ok(ai.includes('if(aiTxInput) aiTxInput.value="";'));
+  assert.ok(!ai.includes("saveAiTxText"));
+  assert.ok(!ai.includes("AI_TX_KEY"));
+  assert.ok(read("public/index.html").includes('placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina"'));
   const custAt = ai.indexOf("TL.S.draft.customer = cust");
   const emptyAt = ai.indexOf("AI belum menemukan menu itu");
   assert.ok(custAt > 0 && emptyAt > custAt);
@@ -50,5 +53,5 @@ test("401 sinkron dikonfirmasi sesi dulu, bukan flash logout", () => {
   assert.ok(app.includes("async function confirmSessionExpired()"));
   assert.ok(app.includes("if(res.status===401){confirmSessionExpired();return;}"));
   assert.ok(app.includes("if(res.status===401){syncReady=true;confirmSessionExpired();return;}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v13"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v14"'));
 });
