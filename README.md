@@ -31,7 +31,14 @@ PIN server (env `TILLORA_PIN`, lihat bagian Kunci PIN).
   model default `nvidia/Nemotron-3_5-Lightning` (env `NEBIUS_MODEL`).
   ⚠️ Verifikasi nama model persis di katalog Token Factory akunmu
   sebelum demo — katalog bisa berubah.
-- Key kosong / timeout / error / JSON rusak → **fallback lokal**
+- `NEBIUS_API_KEY` kosong tapi `GEMINI_API_KEY` terisi → **Gemini
+  live** (cadangan demo, AI Studio free tier): `POST
+  generativelanguage.googleapis.com/v1beta/models/<GEMINI_MODEL>:
+  generateContent`, model default `gemini-2.5-flash`. Prioritas
+  **Nebius > Gemini > lokal**; Nebius gagal pun Gemini dicoba.
+  ⚠️ Gemini BUKAN pengganti Nebius untuk submit — Token Factory
+  tetap wajib, label UI menyebut provider apa adanya.
+- Semua key kosong / timeout / error / JSON rusak → **fallback lokal**
   deterministik. Badge di header + meta tiap panel menampilkan mode,
   model, latensi, dan token bila ada. Tidak pernah diklaim live
   bila fallback.
@@ -128,21 +135,26 @@ Server membaca `PORT` (default 4173) dan `HOST` (default `0.0.0.0`)
 dari env. Health check: `GET /api/health` → JSON `ok`, mode AI, model.
 Input suara memakai MediaRecorder di browser: tombol **Suara** mulai
 merekam, **Berhenti** mengirim rekaman ke `/api/ai/transcribe` untuk
-transkrip server Nebius Whisper (bahasa Indonesia). Tanpa
-`NEBIUS_API_KEY` transkrip suara **belum aktif** — UI mengatakannya
-terus terang dan kasir tetap ketik manual; jangan klaim suara live
-sebelum key terpasang dan nama model Whisper terverifikasi di katalog
-Token Factory. Hasil transkrip hanya mengisi kolom AI; kasir cek lalu
+transkrip server (Nebius Whisper, atau Gemini audio inline bila hanya
+`GEMINI_API_KEY` yang terpasang; bahasa Indonesia). Tanpa key AI
+transkrip suara **belum aktif** — UI mengatakannya terus terang dan
+kasir tetap ketik manual; jangan klaim suara live sebelum key
+terpasang dan teruji di HP (format webm/opus bisa ditolak Gemini). Hasil transkrip hanya mengisi kolom AI; kasir cek lalu
 tekan Isi pesanan.
 
-Tanpa `NEBIUS_API_KEY` app tetap jalan dengan fallback lokal (badge
-jujur di UI) — key hanya diisi di dashboard platform, tidak di repo.
+Tanpa key AI app tetap jalan dengan fallback lokal (badge jujur di
+UI) — key hanya diisi di dashboard platform, tidak di repo/chat.
+Di Vercel: Settings > Environment Variables (Production) tambah
+`GEMINI_API_KEY` (dan `GEMINI_MODEL` bila mau), lalu redeploy;
+`/api/health` harus menunjukkan `aiMode:"gemini-live"`.
 
 | Env | Wajib | Keterangan |
 |---|---|---|
 | `PORT` | tidak | Disuntik platform (Render/Railway); lokal 4173 |
 | `HOST` | tidak | Default `0.0.0.0` |
-| `NEBIUS_API_KEY` | untuk AI live | Token Factory; kosong = fallback lokal |
+| `NEBIUS_API_KEY` | untuk AI live | Token Factory; prioritas pertama |
+| `GEMINI_API_KEY` | cadangan demo | AI Studio free tier; dipakai bila Nebius kosong/gagal |
+| `GEMINI_MODEL` | tidak | Default `gemini-2.5-flash` |
 | `NEBIUS_MODEL` | tidak | Default `nvidia/Nemotron-3_5-Lightning`, verifikasi katalog |
 | `NEBIUS_BASE_URL` | tidak | Default `https://api.tokenfactory.nebius.com/v1` |
 | `NEBIUS_TIMEOUT_MS` | tidak | Default 12000 |

@@ -18,7 +18,7 @@ test("transcribe tanpa key: fallback jujur, fetch tidak dipanggil", async ()=>{
   if(!process.env.NEBIUS_API_KEY){
     assert.equal(d.ok, false);
     assert.equal(d.mode, "fallback-lokal");
-    assert.match(d.note, /key Nebius belum terpasang/);
+    assert.match(d.note, /key AI \(Nebius\/Gemini\) belum terpasang/);
     assert.match(d.note, /Ketik pesanan saja/);
   }
 });

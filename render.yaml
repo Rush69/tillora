@@ -17,6 +17,10 @@ services:
       # PORT disuntik Render otomatis; server.js membacanya dari env.
       - key: NEBIUS_API_KEY
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN

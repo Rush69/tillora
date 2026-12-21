@@ -76,16 +76,16 @@ test("ikon/copy bantu konsisten: ✦ di tiga panel, pola dibantu lokal/AI Nebius
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
   assert.ok(html.includes('class="ai-insight-icon" aria-hidden="true">✦</span>'));
-  assert.ok(ai.includes('"✦ Tulis atau ucapkan pesanan, dibantu AI Nebius"'));
-  assert.ok(ai.includes('"✦ Tulis saja, dibantu AI Nebius"'));
+  assert.ok(ai.includes('"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider'));
+  assert.ok(ai.includes('"✦ Tulis saja, dibantu AI "+provider'));
   assert.ok(ai.includes('insight.textContent="✦ Ringkasan otomatis"'));
   assert.ok(!html.includes("bantuan lokal bantu isi") && !ai.includes("bantuan lokal bantu isi"));
 });
 
-test("docs/ ikut membawa perubahan yang sama + cache SW v4", () => {
+test("docs/ ikut membawa perubahan yang sama + cache SW v5", () => {
   for (const rel of ["assets/styles.css", "assets/app.js", "assets/ai.js",
                      "assets/local-parser.js", "index.html", "sw.js"]) {
     assert.equal(read("docs/" + rel), read("public/" + rel), rel);
   }
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v4"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v5"'));
 });

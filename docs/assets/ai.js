@@ -5,8 +5,9 @@ function aiMetaText(d){
   /* Label jujur: fallback disebut fallback, bukan istilah samar yang
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
-    : d.mode === "static-fallback" ? "Bantuan lokal di browser · Nebius belum tersambung"
-    : "Bantuan lokal · Nebius belum tersambung";
+    : d.mode === "gemini-live" ? "AI Gemini tersambung"
+    : d.mode === "static-fallback" ? "Bantuan lokal di browser · AI belum tersambung"
+    : "Bantuan lokal · AI belum tersambung";
   return mode;
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
@@ -37,12 +38,12 @@ async function aiPost(path, body){
     return staticFallback(path, body);
   }
 }
-function setAiHeadings(live){
+function setAiHeadings(provider){
   const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode");
-  if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, dibantu AI Nebius":"✦ Tulis atau ucapkan pesanan, dibantu lokal";
-  if(master)master.textContent=live?"✦ Tulis saja, dibantu AI Nebius":"✦ Tulis saja, dibantu lokal";
+  if(tx)tx.textContent=provider?"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider:"✦ Tulis atau ucapkan pesanan, dibantu lokal";
+  if(master)master.textContent=provider?"✦ Tulis saja, dibantu AI "+provider:"✦ Tulis saja, dibantu lokal";
   if(insight)insight.textContent="✦ Ringkasan otomatis";
-  if(mode){mode.textContent=live?"AI Nebius":"Bantuan lokal";mode.classList.toggle("live",live);}
+  if(mode){mode.textContent=provider?"AI "+provider:"Bantuan lokal";mode.classList.toggle("live",!!provider);}
 }
 async function refreshAiMode(attempt=0){
   const el = $ai("#ai-mode"); if(!el) return;
@@ -51,20 +52,21 @@ async function refreshAiMode(attempt=0){
     if(!res.ok) throw new Error("status AI tidak bisa dicek");
     const h = await res.json();
     if(!h || h.app !== "tillora") throw new Error("status AI tidak bisa dibaca");
-    const live=h.aiMode === "nebius-live";
-    /* PIN+DB siap tapi Nebius belum: ini bantuan lokal untuk AI saja,
+    const provider = h.aiMode === "nebius-live" ? "Nebius"
+      : h.aiMode === "gemini-live" ? "Gemini" : null;
+    /* PIN+DB siap tapi AI belum: ini bantuan lokal untuk AI saja,
        data bersama tetap tersambung — jangan label "Mode lokal" yang
        terbaca seolah seluruh app lokal. */
-    el.textContent = live ? "✦ AI Nebius tersambung"
+    el.textContent = provider ? "✦ AI "+provider+" tersambung"
       : (h.pinConfigured && h.dbConfigured)
         ? "✦ Bantuan lokal · data tersinkron di semua perangkat"
-        : "✦ Bantuan lokal · Nebius belum tersambung";
-    el.classList.toggle("live", live); setAiHeadings(live);
+        : "✦ Bantuan lokal · AI belum tersambung";
+    el.classList.toggle("live", !!provider); setAiHeadings(provider);
   }catch{
     /* Satu cek health gagal (cache/jaringan) bukan bukti mode lokal:
        tampilkan lagi dicek + retry, jangan vonis lokal. */
     el.textContent = "✦ Status AI lagi dicek ulang…";
-    el.classList.remove("live"); setAiHeadings(false);
+    el.classList.remove("live"); setAiHeadings(null);
     if(attempt < 3) setTimeout(() => refreshAiMode(attempt + 1), [600,1500,4000][attempt]);
   }
 }
@@ -73,7 +75,7 @@ refreshAiMode();
 /* Input suara pesanan: MediaRecorder (bukan Web Speech API — di HP Rico
    SpeechRecognition nyangkut "Mendengarkan…" tanpa hasil).
    Tombol Suara = mulai rekam, ketuk Berhenti = selesai, rekaman dikirim
-   ke /api/ai/transcribe (server Nebius Whisper bila key terpasang).
+   ke /api/ai/transcribe (server Nebius/Gemini bila key terpasang).
    Tanpa key / transkrip gagal: pesan jujur, kasir tetap ketik manual.
    Hasil transkrip hanya masuk kolom AI; kasir cek, lalu Isi pesanan. */
 const voiceBtn = $ai("#ai-voice-btn");
@@ -144,12 +146,12 @@ async function voiceStart(){
     if(window.TL) TL.toast("Rekam suara belum didukung browser ini. Ketik saja ya.");
     input.focus(); return;
   }
-  /* Cek dulu: tanpa key Nebius di server, jangan suruh kasir rekam sia-sia. */
+  /* Cek dulu: tanpa key AI di server, jangan suruh kasir rekam sia-sia. */
   try{
     const res = await fetch(apiUrl("/api/health"), { cache:"no-store", credentials:"same-origin" });
     const h = res.ok ? await res.json().catch(()=>null) : null;
     if(!h || h.app !== "tillora" || !h.voiceConfigured){
-      voiceUi("idle", "Transkrip suara belum aktif: key Nebius belum terpasang di server. Ketik pesanan saja ya.");
+      voiceUi("idle", "Transkrip suara belum aktif: key AI (Nebius/Gemini) belum terpasang di server. Ketik pesanan saja ya.");
       input.focus(); return;
     }
   }catch{
@@ -315,9 +317,10 @@ if(insightBtn) insightBtn.onclick = async () => {
   try{
     const d = await aiPost("/api/ai/insight",
       { transactions: TL.reportRows(), products: TL.S.products, favorites: TL.FREQUENT || [] });
-    /* Badge di judul sudah bilang Mode lokal/AI Nebius: meta tidak
+    /* Badge di judul sudah bilang Bantuan lokal/AI live: meta tidak
        mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
     meta.textContent = "berdasarkan periode ini";
+    setAiHeadings(d.mode === "nebius-live" ? "Nebius" : d.mode === "gemini-live" ? "Gemini" : null);
     list.innerHTML = (d.insights||[]).map(i =>
       `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
       || '<p class="hint">Belum ada ringkasan untuk periode ini.</p>';

@@ -299,7 +299,7 @@ test("Input suara AI: MediaRecorder mulai/berhenti, transkrip server, fallback j
   assert.ok(ai.includes('apiUrl("/api/ai/transcribe")'));
   assert.ok(ai.includes("voiceConfigured"));
   // Fallback jujur tanpa key + tetap ketik
-  assert.ok(ai.includes("Transkrip suara belum aktif: key Nebius belum terpasang di server. Ketik pesanan saja ya."));
+  assert.ok(ai.includes("Transkrip suara belum aktif: key AI (Nebius/Gemini) belum terpasang di server. Ketik pesanan saja ya."));
   assert.ok(ai.includes("Izin mikrofon ditolak."));
   assert.ok(ai.includes("Browser ini belum mendukung rekam suara. Ketik pesanan saja ya."));
   assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
@@ -406,8 +406,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("function resetInsight()"));
   assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
-  assert.ok(ai.includes("Bantuan lokal · Nebius belum tersambung"));
-  assert.ok(ai.includes("Bantuan lokal · Nebius belum tersambung"));
+  assert.ok(ai.includes("Bantuan lokal · AI belum tersambung"));
+  assert.ok(ai.includes("Bantuan lokal · AI belum tersambung"));
   assert.ok(!ai.includes("mode hemat"));
 });
 
@@ -490,9 +490,9 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
-  assert.ok(ai.includes("function setAiHeadings(live)"));
-  assert.ok(ai.includes("setAiHeadings(live)"));
-  assert.ok(ai.includes("setAiHeadings(false)"));
+  assert.ok(ai.includes("function setAiHeadings(provider)"));
+  assert.ok(ai.includes("setAiHeadings(provider)"));
+  assert.ok(ai.includes("setAiHeadings(null)"));
 });
 
 
@@ -550,7 +550,7 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon ✦ sa
   assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis</strong>'));
   assert.ok(!html.includes("Saran dari parser lokal"));
   assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span>'));
-  assert.ok(ai.includes('mode.textContent=live?"AI Nebius":"Bantuan lokal"'));
+  assert.ok(ai.includes('mode.textContent=provider?"AI "+provider:"Bantuan lokal"'));
   assert.ok(ai.includes('insight.textContent="✦ Ringkasan otomatis"'));
   assert.ok(css.includes(".mode-badge{"));
   assert.ok(css.includes(".mode-badge.live{"));
@@ -617,9 +617,9 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   // jargon tuntas: header + meta + heading Pesanan/Data + note
-  assert.ok(ai.includes('"✦ Bantuan lokal · Nebius belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal · Nebius belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal di browser · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"✦ Bantuan lokal · AI belum tersambung"'));
+  assert.ok(ai.includes('"Bantuan lokal · AI belum tersambung"'));
+  assert.ok(ai.includes('"Bantuan lokal di browser · AI belum tersambung"'));
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(html.includes("Bantuan lokal cuma bantu isi"));

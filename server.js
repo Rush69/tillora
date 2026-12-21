@@ -103,7 +103,7 @@ const server = http.createServer(async (req,res)=>{
 if(require.main===module){
   const port = parseInt(process.env.PORT||"4173",10);
   const host = process.env.HOST||"0.0.0.0";
-  server.listen(port, host, ()=>console.log(`Tillora http://${host}:${port} · AI ${config().apiKey?"Nebius live":"fallback lokal"} · model ${config().model}`));
+  server.listen(port, host, ()=>console.log(`Tillora http://${host}:${port} · AI ${health().aiMode} · model ${health().model}`));
   // Platform deploy (Render/Railway/Docker) mengirim SIGTERM saat stop/redeploy.
   for(const sig of ["SIGTERM","SIGINT"]){
     process.on(sig, ()=>{
