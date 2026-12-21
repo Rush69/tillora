@@ -13,12 +13,12 @@ test("toast bayar radius 14px di atas layar, tidak menutupi Cetak/Bagikan", () =
   /* pay() memakai varian toast-pay, bukan pil oval bawaan */
   assert.ok(app.includes('toast(`Pembayaran ${rp(total)} selesai`,null,"toast-pay");'));
   assert.ok(!app.includes("Struknya siap"));
-  assert.ok(css.includes(".toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;border-radius:14px;"));
+  assert.ok(css.includes(".toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;border-radius:12px;"));
   /* satu baris + sentuhan tembus ke Cetak/Bagikan di bawahnya */
   assert.ok(css.includes("white-space:nowrap;pointer-events:none}"));
   assert.ok(css.includes(".toast.toast-pay span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"));
   /* di HP toast di atas layar bawah topbar, jauh dari struk/Cetak/Bagikan/sticky-pay */
-  assert.ok(css.includes(".toast.toast-pay{left:12px;right:12px;transform:none;top:calc(66px + env(safe-area-inset-top));bottom:auto}"));
+  assert.ok(css.includes(".toast.toast-pay{left:50%;right:auto;transform:translateX(-50%);width:fit-content;max-width:92vw;top:calc(66px + env(safe-area-inset-top));bottom:auto}"));
   assert.ok(!css.includes("bottom:calc(88px + env(safe-area-inset-bottom))"));
   /* toast bayar lebih singkat: 3,5 detik */
   assert.ok(app.includes('variant==="toast-pay"?3500:6000'));

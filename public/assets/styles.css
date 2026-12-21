@@ -554,15 +554,15 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 
 /* --- Gemini: toast bayar, indikator kasir Beranda, aksi struk inline,
    modal struk panjang --- */
-/* Toast bayar bukan pil oval: sudut 14px, teks rata tengah, satu baris.
+/* Toast bayar bukan oval panjang: lebar auto (fit-content) max 92vw, sudut 12px, teks rata tengah, satu baris.
    Duduk di ATAS layar bawah topbar, jauh dari struk + Cetak/Bagikan +
    sticky-pay, jadi tidak menutupi tombol apa pun sesudah bayar.
    pointer-events:none — toast cuma pemberitahuan (tanpa tombol Urungkan),
    sentuhan tetap tembus. */
-.toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;border-radius:14px;max-width:min(480px,calc(100vw - 24px));justify-content:center;text-align:center;line-height:1.4;padding:10px 16px;white-space:nowrap;pointer-events:none}
+.toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;border-radius:12px;justify-content:center;text-align:center;line-height:1.4;padding:10px 16px;white-space:nowrap;pointer-events:none}
 .toast.toast-pay span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1023px){
-  .toast.toast-pay{left:12px;right:12px;transform:none;top:calc(66px + env(safe-area-inset-top));bottom:auto}
+  .toast.toast-pay{left:50%;right:auto;transform:translateX(-50%);width:fit-content;max-width:92vw;top:calc(66px + env(safe-area-inset-top));bottom:auto}
 }
 /* Indikator kasir aktif di Beranda: nama kasir · Ganti shift.
    Terlihat di HP (user-chip header disembunyikan <=1023px). */
