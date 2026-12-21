@@ -588,3 +588,5 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
   .receipt-card{display:block;max-height:none}
   .receipt-text{overflow:visible}
 }
+
+.ai-ambiguity{margin-top:10px}.ai-amb-q{font-weight:700;margin:0 0 8px}.ai-amb-opts{display:flex;flex-wrap:wrap;gap:8px}.ai-amb-btn{min-height:44px;border-radius:9999px}

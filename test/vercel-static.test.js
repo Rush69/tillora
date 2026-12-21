@@ -113,7 +113,7 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   assert.ok(css.includes(".palette-search{display:none"));
   // copy Gemini
   for(const t of ["Pilih menu, cek, lalu bayar.","ketik atau bicara, cek dulu sebelum bayar",
-    'placeholder="Contoh: 2 kopi susu, 1 roti buat Bu Rina"',
+    'placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina"',
     "Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.",
     "Pelanggan baru? Ketik namanya, lalu pilih + Tambah.",
     "Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi."])
@@ -482,7 +482,7 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(app.includes("if(insightRangeKey!==null&&insightRangeKey!==rangeKey)resetInsight();"));
   assert.ok(!app.includes("function renderReport(){\n  resetInsight();"));
   // placeholder jelas contoh
-  assert.ok(html.includes('placeholder="Contoh: 2 kopi susu, 1 roti buat Bu Rina"'));
+  assert.ok(html.includes('placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina"'));
   assert.ok(html.includes('placeholder="Contoh: Kopi Susu 18000"'));
   assert.ok(html.includes('placeholder="Contoh: 18000"'));
   assert.ok(html.includes('placeholder="Contoh: 20"'));

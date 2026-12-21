@@ -207,7 +207,7 @@ async function voiceStart(){
     voiceSend(blob, type.split(";")[0]);
   };
   voiceStartedAt = Date.now();
-  voiceUi("recording", "● Merekam… bicara pesananmu, contoh: dua kopi susu, satu roti. Ketuk Berhenti kalau selesai.");
+  voiceUi("recording", "● Merekam… bicara pesananmu, contoh: dua kopi susu, satu croissant. Ketuk Berhenti kalau selesai.");
   voiceTick = setInterval(()=>{
     const sec = Math.floor((Date.now()-voiceStartedAt)/1000);
     const label = $ai("#ai-voice-label");
@@ -242,18 +242,52 @@ if(aiTxInput)aiTxInput.addEventListener("input",()=>{
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
     note.textContent=aiTxNoteText();}
 });
+/* Kata ambigu ("roti"): tampilkan pilihan menu, belum masuk draft
+   sampai kasir memilih sendiri — AI tidak menebak acak. */
+function escHtml(x){ return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function clearAmbiguity(){ const box=$ai("#ai-ambiguity"); if(box){ box.hidden=true; box.innerHTML=""; } }
+function renderAmbiguity(ambiguities){
+  const box=$ai("#ai-ambiguity"); if(!box) return;
+  const list=(ambiguities||[]).filter(a=>a && a.options && a.options.length);
+  if(!list.length){ clearAmbiguity(); return; }
+  box.hidden=false;
+  box.innerHTML=list.map((a,ai)=>`<p class="ai-amb-q">${escHtml(a.question||"Menu yang mana? Pilih dulu ya.")}</p>
+    <div class="ai-amb-opts">${a.options.map(o=>`<button type="button" class="btn ai-amb-btn" data-amb="${ai}" data-code="${escHtml(o.code)}">${escHtml(o.name)}${o.price?` · Rp${Number(o.price).toLocaleString("id-ID")}`:""}</button>`).join("")}</div>`).join("");
+  box.querySelectorAll(".ai-amb-btn").forEach(btn=>btn.onclick=()=>{
+    const a=list[Number(btn.dataset.amb)];
+    const prod=TL.S.products.find(x=>x.code===btn.dataset.code);
+    if(!a||!prod) return;
+    const stock=prod.stock ?? 0;
+    const ex=TL.S.draft.items.find(i=>i.code===prod.code && i.price===prod.price);
+    const wanted=(ex?ex.qty:0)+(a.qty||1);
+    const finalQty=Math.min(wanted,stock);
+    if(finalQty<=0){ TL.toast(`Stok ${prod.name} habis, pilih menu lain ya.`); return; }
+    if(ex) ex.qty=finalQty;
+    else TL.S.draft.items.push({ code:prod.code, name:prod.name, qty:finalQty,
+      price:prod.price, masterPrice:prod.price, edited:false, source:"ai-draft" });
+    TL.autosave(); TL.renderTicket(prod.code);
+    const rest=list.filter(x=>x!==a);
+    if(rest.length) renderAmbiguity(rest); else clearAmbiguity();
+    const note=$ai("#ai-tx-note");
+    if(note) note.textContent=rest.length ? rest.map(x=>x.question).join(" ")
+      : `${prod.name} masuk pesanan. Cek dulu, lalu tekan Bayar.`;
+    TL.toast(`${prod.name} masuk pesanan. Cek dulu, lalu tekan Bayar.`);
+    if(!rest.length) $ai("#pay-btn").focus();
+  });
+}
 const txForm = $ai("#ai-tx-form");
 if(txForm) txForm.onsubmit = async e => {
   e.preventDefault();
   const text = $ai("#ai-tx-input").value.trim(); if(!text) return;
   const meta = $ai("#ai-tx-meta"), note = $ai("#ai-tx-note");
-  meta.textContent = "Lagi membaca pesanan…";
+  meta.textContent = "Lagi membaca pesanan…"; clearAmbiguity();
   try{
     const d = await aiPost("/api/ai/parse-transaction",
       { text, products: TL.S.products, customers: TL.S.customers });
     meta.textContent = aiMetaText(d);
     note.textContent = d.note || "";
-    if(!d.items || !d.items.length){ TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
+    if((!d.items || !d.items.length) && !(d.ambiguities && d.ambiguities.length)){
+      TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
     if(d.customer){
       const cust = TL.S.customers.find(c=>c.id===d.customer.id) || d.customer;
       TL.S.draft.customer = cust; $ai("#cust-input").value = cust.name;
@@ -273,7 +307,8 @@ if(txForm) txForm.onsubmit = async e => {
       if(finalQty<=0) continue;
       if(ex) ex.qty = finalQty; else TL.S.draft.items.push({...it, qty:finalQty});
     }
-    TL.autosave(); TL.renderTicket(d.items[0].code);
+    TL.autosave(); TL.renderTicket(d.items.length ? d.items[0].code : undefined);
+    renderAmbiguity(d.ambiguities);
     const short = TL.S.draft.items
       .map(i=>({i,p:TL.S.products.find(x=>x.code===i.code)}))
       .filter(({i,p})=>p && i.qty>(p.stock??0));
@@ -298,7 +333,10 @@ if(txForm) txForm.onsubmit = async e => {
       TL.toast(`Pesanan sudah diisi (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
     }
     }
-    $ai("#pay-btn").focus();
+    if(d.ambiguities && d.ambiguities.length){
+      TL.toast(d.ambiguities.map(a=>a.question).join(" "));
+      const first=$ai("#ai-ambiguity .ai-amb-btn"); if(first) first.focus();
+    } else $ai("#pay-btn").focus();
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
 };
 
