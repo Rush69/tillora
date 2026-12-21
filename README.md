@@ -42,10 +42,11 @@ pun + kata sandi apa pun (auth sungguhan belum ada).
 public/            UI Tillora — konsep Tactile Ledger (login/dashboard/master/transaksi/report)
   manifest.webmanifest + sw.js  PWA installable (nama launcher: Tillora)
   assets/icons/    ikon launcher 192/512 any + maskable + Apple touch
-  assets/app.js    state demo localStorage, ticket, report, export CSV
+  assets/app.js    state + sinkron database bersama, ticket, report, CSV
   assets/ai.js     panel AI copilot (draft transaksi, master, insight)
   assets/pwa.js    service worker + tombol Install saat prompt tersedia
-server.js          HTTP stdlib: static + /api/health + /api/ai/*
+server.js          HTTP stdlib: static + /api/health + /api/state + /api/ai/*
+lib/turso.js       database bersama Turso (Hrana HTTP, tanpa dependency)
 lib/parser.js      parser lokal + insight lokal (fallback)
 lib/nebius.js      adapter Token Factory, timeout, validasi JSON
 test/              node --test
@@ -62,10 +63,36 @@ Service worker menyimpan app shell untuk buka offline, tetapi
 `/api/*` selalu network `no-store` dan request non-GET tidak
 pernah masuk cache, jadi health/AI tidak basi.
 
-Endpoint: `GET /api/health`, `POST /api/ai/parse-transaction`,
+Endpoint: `GET /api/health`, `GET|PUT /api/state`,
+`POST /api/ai/parse-transaction`,
 `POST /api/ai/parse-master`, `POST /api/ai/insight`.
 AI tidak mengarang harga: item hasil AI dicocokkan ulang ke katalog,
 harga selalu dari master.
+
+## Database bersama (Turso)
+
+Produk, pelanggan, transaksi, dan nomor invoice (`seq`) disimpan di
+Turso (SQLite/libSQL) lewat `GET|PUT /api/state`, jadi browser dan
+PWA melihat data yang sama. Tabel dibuat otomatis saat pertama
+dipakai: `tillora_state` (versi + seq), `tillora_products`,
+`tillora_customers`, `tillora_transactions`. Database kosong pertama
+kali diisi dari data lokal/seed perangkat pertama yang membuka app
+(migrasi seed). Dua perangkat menulis bersamaan: server menggabung
+(union) transaksi/pelanggan/menu, status batal menang, stok tidak
+hidup lagi — tidak menimpa buta. Draft pesanan belum dibayar dan
+user kasir tetap per perangkat.
+
+Aktifkan: buat database gratis di turso.tech (tanpa kartu), lalu di
+Vercel project → Settings → Environment Variables isi
+`TURSO_DATABASE_URL` (Database URL dari halaman Connect) dan
+`TURSO_AUTH_TOKEN` (Create Token, Read & Write), Production, Save,
+lalu redeploy. `GET /api/health` menunjukkan `dbConfigured`,
+`dbMissing`, `dbMode` dengan jujur; selama env belum lengkap app
+tetap jalan localStorage dan Beranda berlabel data lokal. Token
+tidak pernah dikirim ke browser. Catatan jujur: belum ada auth
+sungguhan, jadi siapa pun yang tahu URL app bisa membaca/menulis
+state lewat API — cukup untuk demo, jangan isi data pelanggan asli
+sebelum auth ditambah.
 
 ## Demo flow 3 menit
 
@@ -104,6 +131,8 @@ jujur di UI) — key hanya diisi di dashboard platform, tidak di repo.
 | `NEBIUS_BASE_URL` | tidak | Default `https://api.tokenfactory.nebius.com/v1` |
 | `NEBIUS_TIMEOUT_MS` | tidak | Default 12000 |
 | `NEBIUS_WHISPER_MODEL` | tidak | Default `openai/whisper-large-v3`, verifikasi katalog; suara butuh `NEBIUS_API_KEY` |
+| `TURSO_DATABASE_URL` | untuk data bersama | Database URL Turso (`libsql://...`); kosong = localStorage per perangkat |
+| `TURSO_AUTH_TOKEN` | untuk data bersama | Token database Turso, hanya env server; jangan commit/kirim chat |
 
 **Render (Blueprint, `render.yaml` sudah siap):** push repo → Render
 Dashboard → New → Blueprint → pilih repo → isi `NEBIUS_API_KEY` saat

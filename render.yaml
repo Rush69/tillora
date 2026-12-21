@@ -17,6 +17,10 @@ services:
       # PORT disuntik Render otomatis; server.js membacanya dari env.
       - key: NEBIUS_API_KEY
         sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: NEBIUS_MODEL
         value: nvidia/Nemotron-3_5-Lightning
       - key: NEBIUS_BASE_URL

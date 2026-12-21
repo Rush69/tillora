@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { aiParseTransaction, aiInsight, aiParseMaster, aiTranscribe, health } = require("./lib/ai-service");
 const { config } = require("./lib/nebius");
+const { getSharedState, putSharedState } = require("./lib/turso");
 
 const ROOT = path.join(__dirname, "public");
 const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript",
@@ -39,6 +40,15 @@ const server = http.createServer(async (req,res)=>{
   const url = new URL(req.url, "http://localhost");
   try{
     if(url.pathname==="/api/health") return sendJSON(res,200,health());
+    if(url.pathname==="/api/state" && (req.method==="GET"||req.method==="HEAD")){
+      const r=await getSharedState(); return sendJSON(res,r.configured?200:503,r);
+    }
+    if(url.pathname==="/api/state" && (req.method==="PUT"||req.method==="POST")){
+      try{ const r=await putSharedState(await readBody(req,4*1024*1024));
+        return sendJSON(res,r.configured?200:503,r); }
+      catch(e){ return sendJSON(res,e.code==="bad-state"?400:502,
+        {ok:false,configured:true,error:"database bersama belum bisa dipakai",reason:e.code||"db-error"}); }
+    }
     if(req.method==="POST" && url.pathname.startsWith("/api/ai/")){
       const body = await readBody(req, url.pathname==="/api/ai/transcribe" ? 4*1024*1024 : undefined);
       if(url.pathname==="/api/ai/parse-transaction") return sendJSON(res,200,await aiParseTransaction(body));

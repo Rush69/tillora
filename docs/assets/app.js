@@ -1,5 +1,5 @@
 "use strict";
-/* Tillora — demo lokal. Ganti layer `store` dengan API PHP/MySQL/PostgreSQL (lihat README). */
+/* Tillora — data bersama Turso lewat /api/state, fallback localStorage. */
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const cafeImage=p=>(p.image&&p.image.startsWith("data:")?p.image:(window.CAFE_IMAGES&&window.CAFE_IMAGES[p.code])||p.image);
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
@@ -143,8 +143,81 @@ if(Array.isArray(S.products)){
 }
 if(S.draft&&Array.isArray(S.draft.items))
   S.draft.items=S.draft.items.filter(i=>i.code!=="GRS-101");
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true;}catch{return false;}};
+/* ---------- database bersama (Turso) + fallback localStorage ----------
+   Produk/pelanggan/transaksi/seq disinkron lewat /api/state supaya
+   browser dan PWA melihat data yang sama. Draft pesanan + user kasir
+   tetap per perangkat. Server belum diatur/offline: data lokal saja,
+   label jujur di Beranda, perubahan dikirim lagi saat tersambung. */
+const SYNC_KEY="tillora-sync-v1";
+let syncMeta={version:0,hash:null};
+try{syncMeta={...syncMeta,...JSON.parse(localStorage.getItem(SYNC_KEY))};}catch{}
+let syncReady=false,syncBusy=false,syncTimer=null,syncConfigured=null;
+const sharedState=()=>({products:S.products,customers:S.customers,
+  transactions:S.transactions,seq:S.seq});
+function sharedHash(){const t=JSON.stringify(sharedState());let h=5381;
+  for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return String(h);}
+const syncDirty=()=>syncMeta.version>0&&syncMeta.hash!==sharedHash();
+function setDbMode(text){const el=$("#db-mode");if(el)el.textContent=text;}
+function saveSyncMeta(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));}catch{}}
+function adoptShared(state,version){
+  S.products=state.products;S.customers=state.customers;
+  S.transactions=state.transactions;S.seq=state.seq;
+  syncMeta={version,hash:sharedHash()};saveSyncMeta();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}
+  if(!$("#view-dashboard").hidden)renderDashboard();
+  if(!$("#view-master").hidden)renderMaster();
+  if(!$("#view-transaksi").hidden){renderTicket();renderFrequent();}
+  if(!$("#view-report").hidden)renderReport();
+}
+async function syncPush(){
+  if(!syncReady||syncBusy||syncConfigured===false)return;
+  if(!syncDirty()&&syncMeta.version>0)return;
+  syncBusy=true;
+  try{
+    const res=await fetch("api/state",{method:"PUT",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({baseVersion:syncMeta.version,state:sharedState()})});
+    const d=await res.json().catch(()=>null);
+    if(res.status===503){syncConfigured=false;
+      setDbMode("Data lokal · database belum diatur di server"+
+        (d&&d.missing&&d.missing.length?" ("+d.missing.join(", ")+" belum ada)":""));return;}
+    if(!res.ok||!d||!d.ok)throw new Error("sync gagal");
+    syncConfigured=true;
+    adoptShared(d.state,d.version);
+    setDbMode("Data bersama tersambung · browser & PWA sama"+(d.merged?" · perubahan perangkat lain digabung":""));
+  }catch{setDbMode("Data lokal · database bersama belum terjangkau, nanti dicoba lagi");}
+  finally{syncBusy=false;}
+}
+function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncPush,700);}
+async function syncPull(initial){
+  if(syncBusy)return;syncBusy=true;
+  try{
+    const res=await fetch("api/state",{headers:{accept:"application/json"}});
+    const d=await res.json().catch(()=>null);
+    if(res.status===503){syncConfigured=false;syncReady=true;
+      setDbMode("Data lokal · database belum diatur di server"+
+        (d&&d.missing&&d.missing.length?" ("+d.missing.join(", ")+" belum ada)":""));return;}
+    if(!res.ok||!d||!d.ok)throw new Error("sync gagal");
+    syncConfigured=true;syncReady=true;
+    if(d.empty){ /* migrasi seed/data lokal pertama ke database */
+      syncMeta={version:0,hash:null};saveSyncMeta();syncBusy=false;await syncPush();return;}
+    if(syncDirty()){syncBusy=false;await syncPush();return;}
+    if(initial||d.version!==syncMeta.version)adoptShared(d.state,d.version);
+    setDbMode("Data bersama tersambung · browser & PWA sama");
+  }catch{syncReady=true;
+    setDbMode("Data lokal · database bersama belum terjangkau, nanti dicoba lagi");}
+  finally{syncBusy=false;}
+}
+const save=()=>{let ok=true;
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch{ok=false;}
+  if(syncReady&&syncDirty())scheduleSync();
+  return ok;};
 save();
+syncPull(true);
+setInterval(()=>{if(!document.hidden)syncPull(false);},30000);
+window.addEventListener("online",()=>{syncConfigured=null;syncPull(false);});
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)syncPull(false);});
 
 let toastTimer;
 function toast(msg,undo,variant){
