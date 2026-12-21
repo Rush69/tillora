@@ -51,5 +51,5 @@ test("harga raw duplikat hilang, unit @Rp tetap bisa diedit, SW v19", () => {
   assert.ok(app.includes('class="unit-price price-edit num"'));
   assert.ok(app.includes('value="@${rp(i.price)}"'));
   assert.ok(!app.includes('type="number" min="0" step="500" value="${i.price}"'));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
 });

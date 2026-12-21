@@ -230,8 +230,9 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .mode-badge{font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:var(--pill);padding:3px 9px;white-space:nowrap}
 .mode-badge.live{color:var(--primary);background:#DCF2E3;border-color:#A7D8B8}
 .ai-head strong{font-size:15px}
-.ai-meta{font:12px "JetBrains Mono",monospace;color:#6B6862;white-space:nowrap}
-.ai-head .btn{margin-left:auto}
+.ai-meta{font:12px "JetBrains Mono",monospace;color:#6B6862;white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 120px}
+.ai-head .btn{margin-left:auto;flex:0 0 auto}
+@media(max-width:640px){.ai-meta{order:4;flex:1 1 100%}.ai-head .btn{order:3}}
 .ai-row{display:flex;gap:10px}
 .ai-row input,.ai-row textarea{flex:1;min-width:0;padding:12px 14px;border:1px solid #E5E2DC;border-radius:6px;font:inherit;background:#F4F3EF}
 .ai-row textarea{resize:none;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4;min-height:3.2em}
@@ -557,7 +558,7 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 
 /* --- Gemini 9.6: dana batal sesuai cara bayar + jumlah pesanan Laporan
    tidak terpisah saat wrap di HP --- */
-#report-summary{line-height:1.55}
+#report-summary{line-height:1.55;display:flex;flex-wrap:wrap;gap:2px 8px}
 .summary-part,.report-total-count{display:inline-block;white-space:nowrap}
 .receipt-refund>span:first-child{overflow-wrap:anywhere}
 

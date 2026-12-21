@@ -54,15 +54,15 @@ test("insight: (5 terjual), favorit hanya belum favorit, promo pendamping konkre
     {status:"lunas",total:300000,items:[
       {name:"Croissant Mentega",qty:5},{name:"Matcha Latte",qty:5},{name:"Kopi Susu Gula Aren",qty:5}]}]});
   assert.ok(d.insights[0].body.includes("Croissant Mentega (5 terjual)"));
-  assert.ok(d.insights[0].body.includes("semuanya sudah di Menu favorit."));
+  assert.ok(d.insights[0].body.includes("sudah tampil di Menu favorit pada halaman Pesanan."));
   assert.ok(!d.insights[0].body.includes("belum di Menu favorit"));
   // pendamping konkret yang juga laku + stok aman, bukan generik/air mineral
   assert.ok(d.insights[2].body.includes("paket Croissant Mentega + Kopi Susu Gula Aren"));
-  assert.ok(d.insights[2].body.includes("stok Kopi Susu Gula Aren aman (sisa 24)"));
+  assert.ok(d.insights[2].body.includes("Kopi Susu Gula Aren sisa 24"));
   // menu laris yang belum favorit disebut namanya; jangkar promo stok aman
   const d2 = localInsight({ products, favorites, transactions:[
     {status:"lunas",total:100000,items:[{name:"Cinnamon Roll",qty:3},{name:"Kopi Susu Gula Aren",qty:2}]}]});
-  assert.ok(d2.insights[0].body.includes("Cinnamon Roll belum di Menu favorit"));
+  assert.ok(d2.insights[0].body.includes("Cinnamon Roll belum tampil di Menu favorit pada halaman Pesanan"));
   assert.ok(!d2.insights[0].body.includes("Kopi Susu Gula Aren belum di Menu favorit"));
   assert.ok(d2.insights[2].body.includes("paket Kopi Susu Gula Aren + Matcha Latte"));
 });

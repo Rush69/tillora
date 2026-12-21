@@ -702,9 +702,9 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
   // insight lokal server + browser sama: (5 terjual), favorit hanya belum favorit, pendamping konkret stok aman
   for(const src of [parser, localParserSrc]){
     assert.ok(src.includes("(${q} terjual)"));
-    assert.ok(src.includes("belum di Menu favorit, tampilkan di sana biar cepat dipilih."));
-    assert.ok(src.includes("semuanya sudah di Menu favorit."));
-    assert.ok(src.includes("stok ${companion.name} aman (sisa ${companion.stock})"));
+    assert.ok(src.includes("belum tampil di Menu favorit pada halaman Pesanan."));
+    assert.ok(src.includes("sudah tampil di Menu favorit pada halaman Pesanan."));
+    assert.ok(src.includes("stok keduanya aman"));
     assert.ok(!src.includes("dengan menu pendamping saat cafe"));
   }
 });
@@ -722,9 +722,9 @@ test("Gemini 9.6: struk batal QRIS/Transfer dana dikembalikan sesuai cara bayar,
   assert.ok(app.includes('+(tx.status==="void"?row(refundLabel,rp(tx.total),"receipt-refund")'));
   assert.ok(!app.includes('tx.status==="void"&&tunai?row("Tunai dikembalikan"'));
   // ringkasan: angka + satuan pesanan satu potongan nowrap, nominal juga utuh
-  assert.ok(app.includes('<span class="summary-part summary-count">${lunas.length}&nbsp;pesanan&nbsp;dibayar</span>'));
-  assert.ok(app.includes('<span class="summary-part">penjualan ${rp(omzet)}</span>'));
-  assert.ok(app.includes('<span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
+  assert.ok(app.includes('<span class="summary-part summary-count">· ${lunas.length}&nbsp;pesanan&nbsp;dibayar</span>'));
+  assert.ok(app.includes('<span class="summary-part">· penjualan ${rp(omzet)}</span>'));
+  assert.ok(app.includes('<span class="summary-part">· rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
   assert.ok(app.includes('<strong class="report-total-count">Total lunas (${lunas.length}&nbsp;pesanan)</strong>'));
   assert.ok(css.includes(".summary-part,.report-total-count{display:inline-block;white-space:nowrap}"));
 });

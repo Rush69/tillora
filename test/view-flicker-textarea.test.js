@@ -15,5 +15,5 @@ test("textarea AI wrap 2 baris, Enter submit",()=>{
   assert.ok(html.includes('<textarea id="ai-tx-input" rows="2"'));
   assert.ok(css.includes(".ai-row textarea{resize:none;overflow-wrap:anywhere;white-space:pre-wrap"));
   assert.ok(ai.includes('e.key==="Enter"&&!e.shiftKey'));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
 });

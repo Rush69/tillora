@@ -43,5 +43,5 @@ test("Gemini: harga satuan @Rp, hitungan item, Draf tersimpan", () => {
 });
 
 test("SW cache naik v19", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
 });

@@ -1069,9 +1069,11 @@ function renderReport(){
   const periodLabel=from===to?fmtDateKey(from):`${fmtDateKey(from)} sampai ${fmtDateKey(to)}`;
   /* Jumlah pesanan + nominal dibungkus nowrap: di HP ringkasan boleh
      pindah baris antar-bagian, tapi tidak memisah "21" dari "pesanan dibayar". */
+  /* Separator tidak menggantung di ujung baris HP: tiap bagian utuh
+     dalam flex-wrap, titik pemisah menempel di awal bagian berikutnya. */
   $("#report-summary").innerHTML=rows.length
-    ?`${escHtml(periodLabel)} (WIB) · <span class="summary-part">penjualan ${rp(omzet)}</span> · <span class="summary-part summary-count">${lunas.length}&nbsp;pesanan&nbsp;dibayar</span> · <span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>`
-    :`${escHtml(periodLabel)} (WIB) · belum ada penjualan pada periode ini.`;
+    ?`<span class="summary-part">${escHtml(periodLabel)} (WIB)</span><span class="summary-part">· penjualan ${rp(omzet)}</span><span class="summary-part summary-count">· ${lunas.length}&nbsp;pesanan&nbsp;dibayar</span><span class="summary-part">· rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>`
+    :`<span class="summary-part">${escHtml(periodLabel)} (WIB)</span><span class="summary-part">· belum ada penjualan pada periode ini.</span>`;
   // grafik batang monokrom per hari
   const byDay={};lunas.forEach(x=>{const d=wibKey(x.date);byDay[d]=(byDay[d]||0)+x.total;});
   /* Bulan ini/7 hari: semua tanggal dalam rentang tampil (hari kosong = batang nol),

@@ -30,18 +30,18 @@ test("Laporan Gemini salah favorit + menu karangan + Bundling ditolak per kartu"
  assert.equal(d.mode,"gemini-live");
  assert.deepEqual(d.insights.map(i=>i.title),["Menu paling laris","Stok mulai habis","Ide promo"]);
  assert.ok(!d.insights[0].body.includes("Kentang Goreng belum"));
- assert.ok(d.insights[0].body.includes("Cinnamon Roll belum di Menu favorit"));
+ assert.ok(d.insights[0].body.includes("Cinnamon Roll belum tampil di Menu favorit pada halaman Pesanan"));
  assert.ok(d.insights[1].body.includes("Cinnamon Roll sisa 0"));
  assert.ok(!JSON.stringify(d.insights).includes("Es Espresso"));
  assert.ok(!JSON.stringify(d.insights).includes("Bundling"));
  assert.ok(sent.includes("nonFavoriteTop")&&sent.includes("whitelist"));
 });
 
-test("Laporan UI: bintang tidak dobel, periode pendek, SW v19",()=>{
+test("Laporan UI: bintang tidak dobel, periode pendek, SW v20",()=>{
  const html=read("public/index.html"), ai=read("public/assets/ai.js"), css=read("public/assets/styles.css");
  assert.ok(html.includes('ai-insight-icon" aria-hidden="true">✦</span><strong id="ai-insight-title">Ringkasan otomatis'));
  assert.ok(!html.includes('id="ai-insight-title">✦'));
  assert.ok(ai.includes('meta.textContent = "periode ini";'));
- assert.ok(css.includes(".ai-meta{")&&css.includes("white-space:nowrap"));
- assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v19"'));
+ assert.ok(css.includes(".ai-meta{")&&css.includes("white-space:normal"));
+ assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
 });

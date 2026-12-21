@@ -212,8 +212,8 @@ function localInsight(data){
     const favNote = !favoriteCodes.size
       ? "Jaga stoknya."
       : belumFavorit.length
-        ? `Jaga stoknya. ${belumFavorit.join(", ")} belum di Menu favorit, tampilkan di sana biar cepat dipilih.`
-        : "Jaga stoknya, semuanya sudah di Menu favorit.";
+        ? `Jaga stoknya. Catatan: ${belumFavorit.join(", ")} belum tampil di Menu favorit pada halaman Pesanan.`
+        : "Jaga stoknya. Semua menu terlaris ini sudah tampil di Menu favorit pada halaman Pesanan.";
     insights.push({ title:"Menu paling laris",
       body:`${top.map(([n,q])=>`${n} (${q} terjual)`).join(", ")}. ${favNote}` });
   }
@@ -226,7 +226,9 @@ function localInsight(data){
      pendamping: menu lain yang juga laku dan stoknya aman (>=10),
      supaya promo tidak mendorong menu yang hampir habis. */
   const stockOf = name => { const p = byName.get(name); return p && typeof p.stock==="number" ? p.stock : null; };
-  const anchor = (top.find(([n])=>(stockOf(n) ?? 0) > 5) || top[0] || [])[0];
+  /* Jangkar promo WAJIB stok aman >5: menu laris stok 0/tipis tidak
+     boleh dipromosikan, walau dia yang paling laku. */
+  const anchor = (top.find(([n])=>(stockOf(n) ?? 0) > 5) || [])[0];
   /* Promo tidak dobel: pendamping wajib menu BERBEDA dari jangkar
      (nama dinormalisasi, jadi "Kopi Susu" vs "kopi  susu" tetap sama)
      dan pool didedupe per nama supaya paket A + A tidak pernah muncul. */
@@ -246,15 +248,19 @@ function localInsight(data){
     .sort((a,b)=>((sold[b.name]||0)-(sold[a.name]||0)) || (b.stock-a.stock))[0]
     || products.filter(p=>norm(p.name)!==anchorKey && typeof p.stock==="number" && p.stock>5)
       .sort((a,b)=>b.stock-a.stock)[0];
-  insights.push({ title:"Ide promo", body: top.length && companion
-    ? `Coba paket ${anchor} + ${companion.name} saat cafe lagi sepi, stok ${companion.name} aman (sisa ${companion.stock}). Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
+  insights.push({ title:"Ide promo", body: anchor && companion
+    ? `Coba paket ${anchor} + ${companion.name} saat cafe lagi sepi, stok keduanya aman (${anchor} sisa ${stockOf(anchor)}, ${companion.name} sisa ${companion.stock}). Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
     : top.length
-      ? `Stok menu pendamping lagi tipis, tahan dulu promo paket ${anchor}. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
+      ? `Tahan dulu promo paket: stok menu terlaris lagi tipis atau habis. Isi stok dulu, baru buat paket dari menu yang sisanya di atas 5. Rata-rata belanja sekarang Rp${avg.toLocaleString("id-ID")}.`
       : "Penjualan masih terlalu sedikit untuk memberi saran promo." });
   return { omzet, transactions:lunas.length, average:avg, topProducts:top.map(([name,qty])=>({name,qty})), lowStock,
     favoriteNames: products.filter(p=>favoriteCodes.has(p.code)).map(p=>p.name),
     nonFavoriteTop: top.filter(([n])=>!isFavorite(n)).map(([name,qty])=>({name,qty})),
-    menuNames: [...new Set(products.map(p=>p.name).filter(Boolean))], insights };
+    menuNames: [...new Set(products.map(p=>p.name).filter(Boolean))],
+    /* Promo hanya boleh menyebut menu stok aman >5; stok 0/tipis dilarang. */
+    promoSafeNames: [...new Set(products.filter(p=>typeof p.stock==="number"&&p.stock>5).map(p=>p.name))],
+    promoUnsafeNames: [...new Set(products.filter(p=>typeof p.stock!=="number"||p.stock<=5).map(p=>p.name).filter(Boolean))],
+    insights };
 }
 
 (function(g){ const api={ parseTransaction, parseMaster, localInsight, norm };
