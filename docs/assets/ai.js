@@ -253,6 +253,7 @@ if(aiTxInput)aiTxInput.addEventListener("keydown",e=>{
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
   const note=$ai("#ai-tx-note");
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
+    note.classList.remove("stock-warning","stock-danger");
     note.textContent=aiTxNoteText();}
 });
 /* Kata ambigu ("roti"): tampilkan pilihan menu, belum masuk draft
@@ -279,6 +280,7 @@ function renderAmbiguity(ambiguities){
     else TL.S.draft.items.push({ code:prod.code, name:prod.name, qty:finalQty,
       price:prod.price, masterPrice:prod.price, edited:false, source:"ai-draft" });
     TL.autosave(); TL.renderTicket(prod.code);
+    if(wanted>stock) TL.toast(`Qty ${prod.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn");
     const rest=list.filter(x=>x!==a);
     if(rest.length) renderAmbiguity(rest); else clearAmbiguity();
     const note=$ai("#ai-tx-note");
@@ -335,7 +337,7 @@ if(txForm) txForm.onsubmit = async e => {
       const wanted = (ex ? ex.qty : 0) + it.qty;
       const finalQty = stock==null ? wanted : Math.min(wanted, stock);
       if(stock!=null && wanted>stock && !cappedMsgs.some(m=>m.includes(it.name)))
-        cappedMsgs.push(`Stok ${it.name} cuma ${stock}, jumlah dibatasi ${stock}`);
+        cappedMsgs.push(`Qty ${it.name} disesuaikan stok, dibatasi stok maks ${stock}`);
       if(finalQty<=0) continue;
       if(ex) ex.qty = finalQty; else newItems.push({...it, qty:finalQty});
     }
@@ -349,21 +351,24 @@ if(txForm) txForm.onsubmit = async e => {
       const msg = short.map(({i,p})=>`Stok ${i.name} cuma ${p.stock??0}, pesanan ${i.qty}`).join("; ")
         + ". Kurangi dulu sebelum bayar ya.";
       note.dataset.capCodes=JSON.stringify(short.map(({i})=>i.code));
+      note.classList.remove("stock-warning"); note.classList.add("stock-danger");
       note.textContent = msg;
       TL.toast(msg);
     } else if(cappedMsgs.length || (d.capped && d.capped.length)){
       if(!cappedMsgs.length) cappedMsgs.push(...d.capped);
       note.dataset.capCodes=JSON.stringify(d.items.map(i=>i.code));
+      note.classList.remove("stock-danger"); note.classList.add("stock-warning");
       note.textContent = cappedMsgs.join("; ") + ". Cek dulu sebelum bayar ya.";
-      TL.toast(cappedMsgs.join("; ") + ".");
+      TL.toast(cappedMsgs.join("; ") + ".",null,"toast-warn");
     } else {
       delete note.dataset.capCodes;
+      note.classList.remove("stock-warning","stock-danger");
       if(effCustomer){
       TL.toast(`Pesanan diisi untuk ${effCustomer.name}${effCustomer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`);
     } else if(d.customerName){
       TL.toast(`Pelanggan "${d.customerName}" belum ada di Data, pesanan masih umum. Cek dulu ya.`);
     } else {
-      TL.toast(`Pesanan sudah diisi (${d.items.length} menu). Cek dulu, lalu tekan Bayar.`);
+      TL.toast(`Pesanan sudah diisi (${d.items.reduce((a,i)=>a+i.qty,0)} item). Cek dulu, lalu tekan Bayar.`);
     }
     }
     if(d.ambiguities && d.ambiguities.length){

@@ -186,13 +186,15 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 /* Toast umum ringkas, bukan oval besar: lebar mengikuti teks
    (fit-content, maks 92vw), sudut 12px. Urungkan tetap bisa dipencet:
    toast umum TIDAK pointer-events:none, tombolnya target sentuh 40px. */
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));width:fit-content;max-width:92vw;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;line-height:1.4;box-shadow:var(--shadow)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;line-height:1.4;box-shadow:var(--shadow)}
 .toast span{min-width:0;overflow-wrap:anywhere}
 /* Toast ber-Urungkan jangan sempit vertikal: minimal 260px (tetap maks
    92vw di layar sangat kecil), teks cukup satu-dua baris. */
 .toast:has(button){min-width:min(260px,92vw);max-width:92vw}
 .toast:has(button) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .toast button{background:none;border:0;color:#FDE68A;font-weight:800;flex:0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer}
+.toast.toast-warn{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;font-weight:700}
+@media(max-width:1023px){.toast{top:calc(66px + env(safe-area-inset-top))}}
 .skeleton{height:16px;border-radius:4px;background:linear-gradient(90deg,#ECEAE4,#F7F5EF,#ECEAE4);margin:10px 0;animation:shimmer 1.2s infinite}
 @keyframes shimmer{50%{opacity:.55}}
 
@@ -358,6 +360,11 @@ textarea.inline-edit{field-sizing:content;min-height:1.35em}
 .freq-card .freq-price{display:block;font-weight:800}
 .freq-card .freq-stock{background:var(--canvas);color:var(--secondary)}
 .badge.stock-warn{background:#FEE2E2;color:#B91C1C}
+.badge.stock-max{background:var(--amber-bg);color:var(--amber);font-size:10.5px;padding:1px 6px}
+.unit-price{display:block;font-family:var(--mono);font-size:11px;color:var(--secondary);margin-top:1px}
+.qty button:disabled{opacity:.35;cursor:not-allowed}
+#ai-tx-note.stock-warning{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:8px;padding:8px 10px;font-weight:700}
+#ai-tx-note.stock-danger{background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;border-radius:8px;padding:8px 10px;font-weight:700}
 .master-guide{margin:0 0 4px;line-height:1.45}
 .void-card{max-width:420px}
 .void-card h2{margin:0 0 6px;font-size:20px}
@@ -522,7 +529,7 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 .receipt-void-reason{margin-top:8px;padding:8px 10px;border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#991B1B;font-weight:700;overflow-wrap:anywhere}
 /* Toast batal: lebar penuh tepi layar, tipis, menempel bawah (safe-area),
    bukan pil melayang di tengah yang menutupi isi Laporan. */
-.toast.toast-wide{left:12px;right:12px;transform:none;bottom:calc(12px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.35;justify-content:center;text-align:center}
+.toast.toast-wide{left:12px;right:12px;transform:none;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto;border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.35;justify-content:center;text-align:center}
 .toast.toast-wide span{min-width:0;overflow-wrap:anywhere}
 /* Modal batal aman keyboard HP: menempel atas area yang terlihat,
    kartu tidak lebih tinggi dari viewport terlihat (dvh) dan bisa digeser

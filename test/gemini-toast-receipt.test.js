@@ -106,7 +106,7 @@ test("copy note Pesanan mengikuti provider: Gemini live bukan Bantuan lokal", ()
 test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", () => {
   const css = read("public/assets/styles.css");
   const app = read("public/assets/app.js");
-  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));width:fit-content;max-width:92vw;"));
+  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(78px + env(safe-area-inset-top));bottom:auto;width:fit-content;max-width:92vw;"));
   assert.ok(css.includes("border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;"));
   assert.ok(!css.includes("border-radius:var(--pill);padding:11px 18px"));
   /* Urungkan: tombol target 40px, toast umum tidak pointer-events:none
@@ -119,5 +119,5 @@ test("toast umum ringkas fit-content radius 12, Urungkan tetap bisa dipencet", (
      teks dibatasi satu-dua baris */
   assert.ok(css.includes(".toast:has(button){min-width:min(260px,92vw);max-width:92vw}"));
   assert.ok(css.includes(".toast:has(button) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v14"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v15"'));
 });

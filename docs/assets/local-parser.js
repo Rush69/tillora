@@ -89,7 +89,7 @@ function parseTransaction(text, catalog){
     const ex = items.find(i=>i.code===(p.code||p.id));
     const wanted = (ex?ex.qty:0) + qty;
     const finalQty = stock==null ? wanted : Math.min(wanted, stock);
-    if(stock!=null && wanted>stock) capped.push(`${p.name} dibatasi stok ${stock}`);
+    if(stock!=null && wanted>stock) capped.push(`Qty ${p.name} disesuaikan stok, dibatasi stok maks ${stock}`);
     if(finalQty<=0) return;
     if(ex) ex.qty = finalQty;
     else items.push({ code:p.code||p.id, name:p.name, qty:finalQty, price:p.price, masterPrice:p.price, edited:false, source:"ai-draft" });

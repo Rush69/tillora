@@ -658,13 +658,13 @@ function totals(){
 function autosave(){
   S.draft.savedAt=new Date().toISOString();save();
   const meta=$("#draft-meta");meta.hidden=S.draft.items.length===0;
-  meta.textContent=S.draft.items.length?"Tersimpan "+fmtTime(new Date())+" WIB":"";
+  meta.textContent=S.draft.items.length?"Draf tersimpan "+fmtTime(new Date())+" WIB":"";
 }
 function addItem(p){
   const stock=p.stock??0;
   if(stock<=0){toast(`Stok ${p.name} habis. Tambah stok dulu di menu Data ya.`);return;}
   const ex=S.draft.items.find(i=>i.code===p.code&&i.price===p.price);
-  if(ex&&ex.qty>=stock){toast(`Stok ${p.name} cuma ${stock}, jumlahnya sudah mentok.`);renderTicket(p.code);return;}
+  if(ex&&ex.qty>=stock){toast(`Qty ${p.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn");renderTicket(p.code);return;}
   if(ex)ex.qty=Math.min(stock,ex.qty+1);
   else S.draft.items.push({code:p.code,name:p.name,qty:1,price:p.price,masterPrice:p.price,edited:false});
   autosave();renderTicket(p.code);
@@ -809,7 +809,7 @@ function renderTicket(feedCode){
   const draftMeta=$("#draft-meta");
   draftMeta.hidden=S.draft.items.length===0;
   draftMeta.textContent=S.draft.items.length
-    ?(S.draft.savedAt?"Tersimpan "+fmtTime(S.draft.savedAt)+" WIB":"Tersimpan otomatis"):"";
+    ?(S.draft.savedAt?"Draf tersimpan "+fmtTime(S.draft.savedAt)+" WIB":"Draf tersimpan otomatis"):"";
   const box=$("#ticket-items");
   /* Peringatan cap AI mengikuti keadaan terbaru: angka stok/jumlah selalu
      benar, dan hilang sendiri kalau item dikurangi/dihapus/stok ditambah. */
@@ -822,22 +822,27 @@ function renderTicket(feedCode){
     }).filter(Boolean);
     if(!relevant.length){
       delete capNote.dataset.capCodes;
+      capNote.classList.remove("stock-warning","stock-danger");
       capNote.textContent=defaultAiTxNote();
     }else{
+      const anyOver=relevant.some(({i,prod})=>i.qty>(prod.stock??0));
+      capNote.classList.toggle("stock-warning",!anyOver);
+      capNote.classList.toggle("stock-danger",anyOver);
       capNote.textContent=relevant.map(({i,prod})=>i.qty>(prod.stock??0)
         ?`Stok ${i.name} cuma ${prod.stock??0}, pesanan ${i.qty}`
-        :`Stok ${i.name} cuma ${prod.stock??0}, jumlah dibatasi ${prod.stock??0}`).join("; ")
+        :`Qty ${i.name} disesuaikan stok, dibatasi stok maks ${prod.stock??0}`).join("; ")
         +". Cek dulu sebelum bayar ya.";
     }
   }
   $("#ticket-empty").hidden=S.draft.items.length>0;
   box.innerHTML=S.draft.items.map((i,idx)=>{const prod=S.products.find(p=>p.code===i.code),img=prod&&cafeImage(prod);
+    const stock=prod?prod.stock??0:null,over=stock!=null&&i.qty>stock,atMax=stock!=null&&stock>0&&i.qty>=stock;
     return `<div class="t-item ${feedCode===i.code?"feed":""}">
     ${img?`<img class="t-thumb" src="${img}" alt="" loading="lazy" onerror="this.remove()">`:'<span class="t-thumb-empty"></span>'}
-    <div><span class="name">${i.name}</span><span class="code">${i.code}${prod&&i.qty>(prod.stock??0)?` <span class="badge stock-warn">Stok cuma ${prod.stock??0}</span>`:""}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span></div>
+    <div><span class="name">${i.name}</span><span class="code">${i.code}${over?` <span class="badge stock-warn">Stok cuma ${stock}</span>`:atMax?` <span class="badge stock-max">Qty disesuaikan · dibatasi stok maks ${stock}</span>`:""}${i.edited?' <span class="badge edited" title="Harga awal '+rp(i.masterPrice)+'">Harga diubah</span>':""}</span><span class="unit-price">@${rp(i.price)}</span></div>
     <div class="qty"><button data-dec="${idx}" aria-label="Kurangi">−</button>
-      <input data-qty="${idx}" type="number" min="1" max="${prod?prod.stock??0:""}" value="${i.qty}" aria-label="Jumlah ${i.name}">
-      <button data-inc="${idx}" aria-label="Tambah">+</button></div>
+      <input data-qty="${idx}" type="number" min="1" max="${stock??""}" value="${i.qty}" aria-label="Jumlah ${i.name}">
+      <button data-inc="${idx}" aria-label="Tambah" ${atMax||over?"disabled aria-disabled=\"true\" title=\"Sudah dibatasi stok maks\"":""}>+</button></div>
     <div><input class="price-edit num" data-price="${idx}" type="number" min="0" step="500" value="${i.price}" aria-label="Harga ${i.name}">
       <div class="num" style="text-align:right;font-weight:700">${rp(i.qty*i.price)}</div>
       <button class="remove" data-remove="${idx}" aria-label="Hapus ${i.name}">hapus</button></div>
@@ -850,7 +855,7 @@ function renderTicket(feedCode){
   tt.classList.remove("bump");void tt.offsetWidth;tt.classList.add("bump");
   $("#sticky-total").textContent=rp(total);
   const itemCount=S.draft.items.reduce((sum,i)=>sum+i.qty,0);
-  $("#sticky-count").textContent=itemCount?`${itemCount} menu`:"Keranjang kosong";
+  $("#sticky-count").textContent=itemCount?`${itemCount} item`:"Keranjang kosong";
   /* Bayar mati kalau total Rp0: tidak ada pembayaran kosong. */
   const over=overStockItems();
   $("#pay-btn").disabled=total<=0||over.length>0;
@@ -871,7 +876,7 @@ function renderTicket(feedCode){
   updateChange();
   box.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{
     const i=S.draft.items[+b.dataset.inc],prod=S.products.find(p=>p.code===i.code),stock=prod?prod.stock??0:Infinity;
-    if(i.qty>=stock){toast(`Stok ${i.name} cuma ${stock}, jumlahnya sudah mentok.`);return;}
+    if(i.qty>=stock){toast(`Qty ${i.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn");return;}
     i.qty=Math.min(stock,i.qty+1);autosave();renderTicket();});
   box.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const i=S.draft.items[+b.dataset.dec];i.qty=Math.max(1,i.qty-1);autosave();renderTicket();});
   box.querySelectorAll("[data-qty]").forEach(inp=>{
@@ -896,7 +901,7 @@ function renderTicket(feedCode){
     const i=S.draft.items[+inp.dataset.qty],prod=S.products.find(p=>p.code===i.code),stock=prod?prod.stock??0:Infinity;
     let v=Math.floor(+inp.value);
     if(!(v>0)){inp.value=i.qty;return;}
-    if(v>stock){v=stock;toast(`Jumlah ${i.name} dibatasi stok ${stock}.`);}
+    if(v>stock){v=stock;toast(`Qty ${i.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn");}
     if(v>0){i.qty=v;autosave();renderTicket();}else inp.value=i.qty;};});
   box.querySelectorAll("[data-price]").forEach(inp=>inp.onchange=()=>{
     const i=S.draft.items[+inp.dataset.price],v=+inp.value;

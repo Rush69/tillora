@@ -168,7 +168,7 @@ test("mobile kartu, filter kategori 2 kolom, bayar nonaktif total 0", ()=>{
   assert.ok(html.includes('id="sticky-count"'));
   assert.ok(app.includes('$("#pay-btn").disabled=total<=0||over.length>0;'));
   assert.ok(app.includes('$("#sticky-pay-btn").disabled=total<=0||over.length>0;'));
-  assert.ok(app.includes("`${itemCount} menu`"));
+  assert.ok(app.includes("`${itemCount} item`"));
 });
 
 test("Gemini ronde 2: palette, stok, badge, diskon, tunai, batalkan, kartu ringkas", ()=>{
@@ -243,7 +243,7 @@ test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, foot
   // Pesanan: label keranjang kosong + spacing Tambah menu / Menu favorit
   assert.ok(html.includes("<strong>Keranjang masih kosong</strong>"));
   assert.ok(html.includes('<small id="sticky-count">Keranjang kosong</small>'));
-  assert.ok(app.includes('itemCount?`${itemCount} menu`:"Keranjang kosong"'));
+  assert.ok(app.includes('itemCount?`${itemCount} item`:"Keranjang kosong"'));
   assert.ok(html.includes('class="add-menu-label" for="item-input"'));
   assert.ok(css.includes(".add-menu-label{display:block;margin:0 0 10px}"));
   assert.ok(css.includes("#view-transaksi .section-title{margin:24px 0 10px}"));
@@ -270,7 +270,7 @@ test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, u
   assert.ok(!app.includes("Nama dan stok bisa langsung diubah"));
   // AI draft stok kurang: peringatan note/toast + badge ticket + Bayar terblokir
   assert.ok(ai.includes("Kurangi dulu sebelum bayar ya."));
-  assert.ok(app.includes('badge stock-warn">Stok cuma ${prod.stock??0}'));
+  assert.ok(app.includes('badge stock-warn">Stok cuma ${stock}'));
   assert.ok(app.includes("Kurangi dulu ya.`);return;"));
   // tunai kembalian di struk
   assert.ok(app.includes('row("Tunai",rp(cash))')); assert.ok(app.includes('row("Kembali",rp(change))'));
@@ -368,7 +368,7 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(d.note.includes("belum ada di Data"));
   // qty 999 dibatasi stok, bukan 1001
   d = parser.parseTransaction("999 kopi susu", cat);
-  assert.equal(d.items[0].qty,24); assert.ok(d.capped[0].includes("dibatasi stok 24"));
+  assert.equal(d.items[0].qty,24); assert.ok(d.capped[0].includes("dibatasi stok maks 24"));
   const dBrowser = localParser.parseTransaction("2 kopi susu, 1 roti buat Bu Rina", cat);
   assert.equal(dBrowser.customer.name,"Ibu Rina");
   assert.equal(localParser.parseTransaction("999 kopi susu", cat).items[0].qty,24);
@@ -650,7 +650,7 @@ test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasi
   assert.ok(app.includes('function toast(msg,undo,variant){'));
   assert.ok(app.includes('t.className="toast"+(variant?" "+variant:"")'));
   assert.ok(app.includes('toast(`${tx.id} dibatalkan · stok kembali · ${reason}`,null,"toast-wide");'));
-  assert.ok(css.includes(".toast.toast-wide{left:12px;right:12px;transform:none;bottom:calc(12px + env(safe-area-inset-bottom))"));
+  assert.ok(css.includes(".toast.toast-wide{left:12px;right:12px;transform:none;top:auto;bottom:calc(12px + env(safe-area-inset-bottom))"));
   assert.ok(css.includes("border-radius:12px;padding:10px 14px;font-size:13.5px"));
   // Kasir Shift pagi -> Utama di seed, struk (termasuk data lama), dan chip header
   assert.ok(app.includes('user:"Utama"'));
