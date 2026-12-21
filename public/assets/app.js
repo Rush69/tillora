@@ -990,7 +990,7 @@ function pay(){
   $("#sticky-count").textContent="Keranjang kosong";$("#sticky-total").textContent=rp(0);
   setTimeout(()=>{renderTicket();$("#draft-badge").textContent="● Belum dibayar";$("#draft-badge").className="badge amber";
     focusCustomerFirst();},900);
-  toast(`Pembayaran ${rp(total)} selesai. Struknya siap.`,null,"toast-pay");
+  toast(`Pembayaran ${rp(total)} selesai`,null,"toast-pay");
 }
 $("#pay-btn").onclick=pay;
 $("#sticky-pay-btn").onclick=pay;

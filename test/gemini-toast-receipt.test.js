@@ -11,8 +11,12 @@ test("toast bayar radius 14px dan di HP di atas sticky-pay", () => {
   const app = read("public/assets/app.js");
   const css = read("public/assets/styles.css");
   /* pay() memakai varian toast-pay, bukan pil oval bawaan */
-  assert.ok(app.includes('toast(`Pembayaran ${rp(total)} selesai. Struknya siap.`,null,"toast-pay");'));
+  assert.ok(app.includes('toast(`Pembayaran ${rp(total)} selesai`,null,"toast-pay");'));
+  assert.ok(!app.includes("Struknya siap"));
   assert.ok(css.includes(".toast.toast-pay{border-radius:14px;"));
+  /* satu baris + sentuhan tembus ke Cetak/Bagikan di bawahnya */
+  assert.ok(css.includes("white-space:nowrap;pointer-events:none}"));
+  assert.ok(css.includes(".toast.toast-pay span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"));
   /* di HP toast duduk di atas sticky-pay + safe-area, lebar tepi layar */
   assert.ok(css.includes(".toast.toast-pay{left:12px;right:12px;transform:none;bottom:calc(88px + env(safe-area-inset-bottom))}"));
 });
