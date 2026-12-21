@@ -327,11 +327,12 @@ if(txForm) txForm.onsubmit = async e => {
       TL.S.draft.items = [];
       TL.autosave(); TL.renderTicket();
       note.classList.remove("stock-danger"); note.classList.add("stock-warning");
-      if(d.outOfStock && d.outOfStock.length)
-        TL.toast(d.outOfStock.join("; ")+". Pilih menu lain ya.",null,"toast-warn");
-      else if(d.unknown && d.unknown.length)
-        TL.toast(`Menu ini belum ada di Data: ${d.unknown.join("; ")}. Cek lagi nama menunya ya.`,null,"toast-warn");
-      else TL.toast("Menu itu belum ditemukan. Cek lagi nama menunya ya.",null,"toast-warn");
+      /* Toast ringkas satu kalimat: gabung habis + tak dikenal,
+         menu asing dikutip supaya jelas mana kata pelanggan. */
+      const habis=(d.outOfStock||[]).map(s=>String(s).replace(/^Stok /,"").replace(/ habis, tidak masuk pesanan$/,"")+" habis");
+      const asing=(d.unknown||[]).map(s=>`\u201C${s}\u201D belum dikenali`);
+      const ringkas=[...habis,...asing].join(" & ");
+      TL.toast(ringkas ? ringkas+"." : "Menu itu belum ditemukan. Cek lagi nama menunya ya.",null,"toast-warn");
       $ai("#ai-tx-input").focus(); return; }
     /* Draft AI MENGGANTI isi pesanan, bukan menambah: tekan Isi pesanan
        lagi dengan teks sama hasilnya sama, tidak dobel 2x. Item dobel

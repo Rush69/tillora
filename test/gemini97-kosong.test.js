@@ -48,14 +48,14 @@ test("Gemini 9.7: label lokal satu wording, heading ikut provider hasil", () => 
   assert.ok(ai.includes(': "Bantuan lokal dipakai · AI server belum berhasil";'));
   assert.ok(!ai.includes("lagi belum terjangkau"));
   assert.ok(ai.includes('setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":null)'));
-  assert.ok(ai.includes('TL.toast(d.outOfStock.join("; ")+". Pilih menu lain ya.",null,"toast-warn")'));
+  assert.ok(ai.includes('const ringkas=[...habis,...asing].join(" & ")'));
   assert.ok(ai.includes("else if(newItems.length) $ai(\"#pay-btn\").focus();"));
 });
 
 test("Gemini 9.7: toast lebar 1-2 baris di bawah heading, SW v16", () => {
-  assert.ok(css.includes("top:calc(164px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw)"));
-  assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(150px + env(safe-area-inset-top))}}"));
+  assert.ok(css.includes("top:calc(96px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw)"));
+  assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(84px + env(safe-area-inset-top))}}"));
   assert.ok(css.includes(".toast span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v16"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v17"'));
   assert.equal(read("docs/assets/ai.js"), ai);
 });

@@ -25,8 +25,8 @@ test("Gemini: tombol + disabled saat qty mentok stok maks", () => {
 });
 
 test("Gemini: toast umum di bawah heading, toast stok amber, batal tetap bawah", () => {
-  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(164px + env(safe-area-inset-top));bottom:auto;"));
-  assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(150px + env(safe-area-inset-top))}}"));
+  assert.ok(css.includes(".toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(96px + env(safe-area-inset-top));bottom:auto;"));
+  assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(84px + env(safe-area-inset-top))}}"));
   assert.ok(css.includes(".toast.toast-warn{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B"));
   assert.ok(css.includes(".toast.toast-wide{left:12px;right:12px;transform:none;top:auto;bottom:calc(12px"));
   assert.ok(app.includes('toast(`Qty ${i.name} disesuaikan stok, dibatasi stok maks ${stock}.`,null,"toast-warn")'));
@@ -43,5 +43,5 @@ test("Gemini: harga satuan @Rp, hitungan item, Draf tersimpan", () => {
 });
 
 test("SW cache naik v16", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v16"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v17"'));
 });
