@@ -188,6 +188,10 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
    toast umum TIDAK pointer-events:none, tombolnya target sentuh 40px. */
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(26px + env(safe-area-inset-bottom));width:fit-content;max-width:92vw;background:var(--ink);color:#fff;border-radius:12px;padding:10px 16px;z-index:70;display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;line-height:1.4;box-shadow:var(--shadow)}
 .toast span{min-width:0;overflow-wrap:anywhere}
+/* Toast ber-Urungkan jangan sempit vertikal: minimal 260px (tetap maks
+   92vw di layar sangat kecil), teks cukup satu-dua baris. */
+.toast:has(button){min-width:min(260px,92vw);max-width:92vw}
+.toast:has(button) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .toast button{background:none;border:0;color:#FDE68A;font-weight:800;flex:0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer}
 .skeleton{height:16px;border-radius:4px;background:linear-gradient(90deg,#ECEAE4,#F7F5EF,#ECEAE4);margin:10px 0;animation:shimmer 1.2s infinite}
 @keyframes shimmer{50%{opacity:.55}}
