@@ -406,8 +406,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("function resetInsight()"));
   assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
-  assert.ok(ai.includes("Mode lokal · Nebius belum tersambung"));
-  assert.ok(ai.includes("Mode lokal · Nebius belum tersambung"));
+  assert.ok(ai.includes("Bantuan lokal · Nebius belum tersambung"));
+  assert.ok(ai.includes("Bantuan lokal · Nebius belum tersambung"));
   assert.ok(!ai.includes("mode hemat"));
 });
 
@@ -541,7 +541,7 @@ test("Gemini 8.4 struk: tunai+kembali selalu, LUNAS, tahun, Kasir kapital, subto
 });
 
 
-test("Gemini Laporan 9.0: Ringkasan otomatis + badge Mode lokal + ikon lampu/grafik, Struk/Batalkan ramping ringan jauh target aman", ()=>{
+test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon lampu/grafik, Struk/Batalkan ramping ringan jauh target aman", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
@@ -549,8 +549,8 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Mode lokal + ikon lampu/gra
   // judul ringkasan, bukan Saran parser lokal; badge mode jujur
   assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis</strong>'));
   assert.ok(!html.includes("Saran dari parser lokal"));
-  assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Mode lokal</span>'));
-  assert.ok(ai.includes('mode.textContent=live?"AI Nebius":"Mode lokal"'));
+  assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span>'));
+  assert.ok(ai.includes('mode.textContent=live?"AI Nebius":"Bantuan lokal"'));
   assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
   assert.ok(css.includes(".mode-badge{"));
   assert.ok(css.includes(".mode-badge.live{"));
@@ -612,14 +612,14 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Utama, invoice 
   assert.ok(css.includes(".void-reason{display:block;"));
 });
 
-test("Cemong 85: label Mode lokal/bantuan lokal, kembalian bersih setelah bayar, Bayar nonaktif seketika saat qty 999", ()=>{
+test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nonaktif seketika saat qty 999", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   // jargon tuntas: header + meta + heading Pesanan/Data + note
-  assert.ok(ai.includes('"✦ Mode lokal · Nebius belum tersambung"'));
-  assert.ok(ai.includes('"Mode lokal · Nebius belum tersambung"'));
-  assert.ok(ai.includes('"Mode lokal di browser · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"✦ Bantuan lokal · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"Bantuan lokal · Nebius belum tersambung"'));
+  assert.ok(ai.includes('"Bantuan lokal di browser · Nebius belum tersambung"'));
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, bantuan lokal bantu isi'));
   assert.ok(html.includes("Bantuan lokal cuma bantu isi"));
@@ -670,7 +670,7 @@ test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasi
   assert.ok(css.includes(".tape-row.voided .method-badge{opacity:1;background:#FEF2F2"));
 });
 
-test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dikembalikan, tombol outline, Mode lokal tidak dobel, tombol Perbarui", ()=>{
+test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dikembalikan, tombol outline, Bantuan lokal tidak dobel, tombol Perbarui", ()=>{
   const app = fs.readFileSync(path.join(__dirname,"../public/assets/app.js"),"utf8");
   const ai = fs.readFileSync(path.join(__dirname,"../public/assets/ai.js"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
@@ -690,7 +690,7 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
   assert.ok(app.includes('$("#receipt-share").classList.toggle("primary",!voided);'));
   assert.ok(app.includes('document.querySelector(".receipt-actions").classList.toggle("void",voided);'));
   assert.ok(css.includes(".receipt-actions.void .btn{background:var(--surface);border:1.5px solid #D6A3A3;color:#991B1B}"));
-  // ringkasan: badge Mode lokal tidak diulang meta, tombol jadi Perbarui sesudah dimuat
+  // ringkasan: badge Bantuan lokal tidak diulang meta, tombol jadi Perbarui sesudah dimuat
   const insightHandler = ai.slice(ai.indexOf("const insightBtn"));
   assert.ok(!insightHandler.includes("meta.textContent = aiMetaText(d);"));
   assert.ok(insightHandler.includes('meta.textContent = "berdasarkan periode ini";'));

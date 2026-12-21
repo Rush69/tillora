@@ -5,8 +5,8 @@ function aiMetaText(d){
   /* Label jujur: fallback disebut fallback, bukan istilah samar yang
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
-    : d.mode === "static-fallback" ? "Mode lokal di browser · Nebius belum tersambung"
-    : "Mode lokal · Nebius belum tersambung";
+    : d.mode === "static-fallback" ? "Bantuan lokal di browser · Nebius belum tersambung"
+    : "Bantuan lokal · Nebius belum tersambung";
   return mode;
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
@@ -42,19 +42,31 @@ function setAiHeadings(live){
   if(tx)tx.textContent=live?"✦ Tulis atau ucapkan pesanan, AI Nebius bantu isi":"✦ Tulis atau ucapkan pesanan, bantuan lokal bantu isi";
   if(master)master.textContent=live?"✦ Tulis saja, AI Nebius bantu isi":"✦ Tulis saja, bantuan lokal bantu isi";
   if(insight)insight.textContent="Ringkasan otomatis";
-  if(mode){mode.textContent=live?"AI Nebius":"Mode lokal";mode.classList.toggle("live",live);}
+  if(mode){mode.textContent=live?"AI Nebius":"Bantuan lokal";mode.classList.toggle("live",live);}
 }
-async function refreshAiMode(){
+async function refreshAiMode(attempt=0){
   const el = $ai("#ai-mode"); if(!el) return;
   try{
-    const res = await fetch(apiUrl("/api/health"));
+    const res = await fetch(apiUrl("/api/health"), { cache:"no-store", credentials:"same-origin" });
     if(!res.ok) throw new Error("status AI tidak bisa dicek");
     const h = await res.json();
     if(!h || h.app !== "tillora") throw new Error("status AI tidak bisa dibaca");
     const live=h.aiMode === "nebius-live";
-    el.textContent = live ? "✦ AI Nebius tersambung" : "✦ Mode lokal · Nebius belum tersambung";
+    /* PIN+DB siap tapi Nebius belum: ini bantuan lokal untuk AI saja,
+       data bersama tetap tersambung — jangan label "Mode lokal" yang
+       terbaca seolah seluruh app lokal. */
+    el.textContent = live ? "✦ AI Nebius tersambung"
+      : (h.pinConfigured && h.dbConfigured)
+        ? "✦ Bantuan lokal · data bersama tersambung"
+        : "✦ Bantuan lokal · Nebius belum tersambung";
     el.classList.toggle("live", live); setAiHeadings(live);
-  }catch{ el.textContent = "✦ Mode lokal · Nebius belum tersambung"; el.classList.remove("live"); setAiHeadings(false); }
+  }catch{
+    /* Satu cek health gagal (cache/jaringan) bukan bukti mode lokal:
+       tampilkan lagi dicek + retry, jangan vonis lokal. */
+    el.textContent = "✦ Status AI lagi dicek ulang…";
+    el.classList.remove("live"); setAiHeadings(false);
+    if(attempt < 3) setTimeout(() => refreshAiMode(attempt + 1), [600,1500,4000][attempt]);
+  }
 }
 refreshAiMode();
 
@@ -134,7 +146,7 @@ async function voiceStart(){
   }
   /* Cek dulu: tanpa key Nebius di server, jangan suruh kasir rekam sia-sia. */
   try{
-    const res = await fetch(apiUrl("/api/health"));
+    const res = await fetch(apiUrl("/api/health"), { cache:"no-store", credentials:"same-origin" });
     const h = res.ok ? await res.json().catch(()=>null) : null;
     if(!h || h.app !== "tillora" || !h.voiceConfigured){
       voiceUi("idle", "Transkrip suara belum aktif: key Nebius belum terpasang di server. Ketik pesanan saja ya.");

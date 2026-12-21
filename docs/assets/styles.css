@@ -561,8 +561,8 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
    Terlihat di HP (user-chip header disembunyikan <=1023px). */
 .cashier-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 2px;padding:9px 12px;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);font-size:13.5px;color:var(--secondary)}
 .cashier-bar .cashier-active strong{color:var(--ink)}
-.cashier-shift{border:0;background:none;padding:4px 2px;color:var(--primary);font:inherit;font-weight:800;cursor:pointer;min-height:32px}
-.cashier-shift:hover{text-decoration:underline}
+.cashier-shift{margin-left:auto;border:1px solid #E5B4B4;background:#FFF5F5;padding:8px 14px;border-radius:999px;color:#B91C1C;font:inherit;font-weight:800;cursor:pointer;min-height:40px;flex:0 0 auto}
+.cashier-shift:hover{background:#FDECEC}.cashier-shift:active{transform:scale(.98)}
 /* Cetak/Bagikan langsung di bawah struk inline sesudah bayar. */
 .receipt-inline-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .receipt-inline-actions .btn{width:100%;min-height:48px}

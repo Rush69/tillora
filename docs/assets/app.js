@@ -157,7 +157,40 @@ const sharedState=()=>({products:S.products,customers:S.customers,
 function sharedHash(){const t=JSON.stringify(sharedState());let h=5381;
   for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return String(h);}
 const syncDirty=()=>syncMeta.version>0&&syncMeta.hash!==sharedHash();
-function setDbMode(text){const el=$("#db-mode");if(el)el.textContent=text;}
+let healthState={pinConfigured:null,dbConfigured:null};
+const serverShared=()=>healthState.pinConfigured===true&&healthState.dbConfigured===true;
+function setDbMode(text){
+  const el=$("#db-mode");if(!el)return;
+  /* Health bilang PIN+database siap: label tidak boleh jatuh ke
+     "Data lokal/Mode lokal" hanya karena satu cek sesi/sinkron gagal
+     sesaat (cache/jaringan). Tampilkan tersambung + menyambung ulang. */
+  if(serverShared()&&/^(Data lokal|Mode lokal)/.test(text))
+    text="Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…";
+  el.textContent=text;
+}
+const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchJsonRetry(url,options={},tries=3){
+  let lastErr;
+  for(let i=0;i<tries;i++){
+    try{
+      const res=await fetch(url,{cache:"no-store",credentials:"same-origin",...options});
+      const d=await res.json().catch(()=>null);
+      if(d&&typeof d==="object")return{res,d};
+      throw new Error("jawaban server tidak bisa dibaca");
+    }catch(e){lastErr=e;if(i<tries-1)await waitMs([500,1200][i]||1500);}
+  }
+  throw lastErr;
+}
+async function refreshHealth(tries=3){
+  try{
+    const{res,d}=await fetchJsonRetry("api/health",{headers:{accept:"application/json"}},tries);
+    if(!res.ok||!d||d.app!=="tillora")return null;
+    healthState={pinConfigured:d.pinConfigured===true,dbConfigured:d.dbConfigured===true};
+    if(serverShared()&&(authState.authenticated||syncConfigured===true))
+      setDbMode("Data bersama tersambung · browser & PWA sama");
+    return d;
+  }catch{return null;}
+}
 function saveSyncMeta(){try{localStorage.setItem(SYNC_KEY,JSON.stringify(syncMeta));}catch{}}
 function adoptShared(state,version){
   S.products=state.products;S.customers=state.customers;
@@ -174,7 +207,7 @@ async function syncPush(){
   if(!syncDirty()&&syncMeta.version>0)return;
   syncBusy=true;
   try{
-    const res=await fetch("api/state",{method:"PUT",
+    const res=await fetch("api/state",{method:"PUT",cache:"no-store",credentials:"same-origin",
       headers:{"content-type":"application/json"},
       body:JSON.stringify({baseVersion:syncMeta.version,state:sharedState()})});
     const d=await res.json().catch(()=>null);
@@ -188,14 +221,20 @@ async function syncPush(){
     syncConfigured=true;
     adoptShared(d.state,d.version);
     setDbMode("Data bersama tersambung · browser & PWA sama"+(d.merged?" · perubahan perangkat lain digabung":""));
-  }catch{setDbMode("Data lokal · database bersama belum terjangkau, nanti dicoba lagi");}
+  }catch{
+    const h=await refreshHealth(2);
+    setDbMode(h&&serverShared()
+      ?"Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…"
+      :"Data lokal · database bersama belum terjangkau, nanti dicoba lagi");
+    if(authState.authenticated)setTimeout(()=>syncPull(false),4000);
+  }
   finally{syncBusy=false;}
 }
 function scheduleSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncPush,700);}
 async function syncPull(initial){
   if(syncBusy)return;syncBusy=true;
   try{
-    const res=await fetch("api/state",{headers:{accept:"application/json"}});
+    const res=await fetch("api/state",{cache:"no-store",credentials:"same-origin",headers:{accept:"application/json"}});
     const d=await res.json().catch(()=>null);
     if(res.status===401){syncReady=true;sessionExpired();return;}
     if(res.status===503){syncConfigured=false;syncReady=true;
@@ -211,7 +250,11 @@ async function syncPull(initial){
     if(initial||d.version!==syncMeta.version)adoptShared(d.state,d.version);
     setDbMode("Data bersama tersambung · browser & PWA sama");
   }catch{syncReady=true;
-    setDbMode("Data lokal · database bersama belum terjangkau, nanti dicoba lagi");}
+    const h=await refreshHealth(2);
+    setDbMode(h&&serverShared()
+      ?"Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…"
+      :"Data lokal · database bersama belum terjangkau, nanti dicoba lagi");
+    if(authState.authenticated)setTimeout(()=>syncPull(false),4000);}
   finally{syncBusy=false;}
 }
 const save=()=>{let ok=true;
@@ -227,18 +270,37 @@ function sessionExpired(){
     const er=$("#login-error");er.textContent="Sesi habis. Masuk lagi pakai PIN kasir ya.";er.hidden=false;}
 }
 async function checkSession(){
+  /* Retry dulu (cache PWA/jaringan sesaat bukan bukti tidak ada server),
+     lalu silang-cek health sebelum berani bilang mode lokal. */
+  refreshHealth(3);
   try{
-    const res=await fetch("api/session",{headers:{accept:"application/json"}});
-    const d=res.ok?await res.json().catch(()=>null):null;
-    if(!d||typeof d.pinConfigured!=="boolean")throw new Error("static");
+    const{res,d}=await fetchJsonRetry("api/session",{headers:{accept:"application/json"}},3);
+    if(!res.ok||!d||typeof d.pinConfigured!=="boolean")throw new Error("static");
     authState=d;
     if(!d.pinConfigured){
       $("#login-hint").textContent="PIN server belum diatur: mode lokal saja, belum aman untuk data bersama. Pemilik perlu isi TILLORA_PIN di Vercel.";
       setDbMode("Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman");
       return;
     }
-    if(d.authenticated){if(d.user)S.user=d.user;enter();syncPull(true);}
+    if(d.authenticated){if(d.user)S.user=d.user;enter();refreshHealth(2);syncPull(true);}
+    else if(serverShared())setDbMode("Data bersama tersambung · masuk pakai PIN kasir");
   }catch{
+    const h=await refreshHealth(3);
+    if(h&&serverShared()){
+      /* Server jelas siap (PIN+DB true): jangan label lokal. Sesi dicek
+         ulang berkala; kasir tetap bisa masuk manual pakai PIN. */
+      authState={pinConfigured:true,authenticated:false};
+      $("#login-hint").textContent="PIN dicek di server. Data bersama tersambung, masuk pakai PIN kasir ya.";
+      setDbMode("Data bersama tersambung · browser & PWA sama · sesi lagi dicek ulang…");
+      setTimeout(()=>{if(!authState.authenticated&&$("#app").hidden)checkSession();},5000);
+      return;
+    }
+    if(h&&h.pinConfigured===false){
+      authState={pinConfigured:false,authenticated:false};
+      $("#login-hint").textContent="PIN server belum diatur: mode lokal saja, belum aman untuk data bersama. Pemilik perlu isi TILLORA_PIN di Vercel.";
+      setDbMode("Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman");
+      return;
+    }
     authState={pinConfigured:false,authenticated:false};
     $("#login-hint").textContent="Mode lokal/static: tidak ada server PIN, data hanya di perangkat ini dan belum aman untuk data bersama.";
     setDbMode("Data lokal saja · tidak ada server PIN, belum aman untuk data bersama");
@@ -296,13 +358,13 @@ $("#login-form").onsubmit=async e=>{
   const er=$("#login-error");er.hidden=true;
   if(!u||!pin){er.textContent="Nama kasir dan PIN wajib diisi.";er.hidden=false;return;}
   try{
-    const res=await fetch("api/login",{method:"POST",
+    const res=await fetch("api/login",{method:"POST",cache:"no-store",credentials:"same-origin",
       headers:{"content-type":"application/json"},
       body:JSON.stringify({user:u,pin})});
     const d=await res.json().catch(()=>null);
     if(res.ok&&d&&d.authenticated){
       authState={pinConfigured:true,authenticated:true};
-      S.user=u;save();$("#login-pass").value="";enter();syncPull(true);return;
+      S.user=u;save();$("#login-pass").value="";enter();refreshHealth(2);syncPull(true);return;
     }
     if(res.status===503&&d&&d.reason==="pin-belum-diatur"){
       /* Fallback lokal jujur: boleh masuk demo lokal, data bersama
@@ -316,6 +378,14 @@ $("#login-form").onsubmit=async e=>{
     er.textContent=(d&&d.error)||"PIN kasir salah. Coba lagi ya.";
     er.hidden=false;return;
   }catch{
+    const h=await refreshHealth(3);
+    if(h&&serverShared()){
+      authState={pinConfigured:true,authenticated:false};
+      er.textContent="Data bersama tersambung, tapi login lagi belum terjangkau. Coba Masuk lagi ya.";
+      er.hidden=false;
+      setDbMode("Data bersama tersambung · browser & PWA sama · lagi menyambung ulang…");
+      return;
+    }
     authState={pinConfigured:false,authenticated:false};
     S.user=u;save();enter();
     setDbMode("Data lokal saja · tidak ada server PIN, belum aman untuk data bersama");
