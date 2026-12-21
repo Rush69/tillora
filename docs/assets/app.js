@@ -178,8 +178,11 @@ async function syncPush(){
       headers:{"content-type":"application/json"},
       body:JSON.stringify({baseVersion:syncMeta.version,state:sharedState()})});
     const d=await res.json().catch(()=>null);
+    if(res.status===401){sessionExpired();return;}
     if(res.status===503){syncConfigured=false;
-      setDbMode("Data lokal · database belum diatur di server"+
+      setDbMode(d&&d.reason==="pin-belum-diatur"
+        ?"Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman"
+        :"Data lokal · database belum diatur di server"+
         (d&&d.missing&&d.missing.length?" ("+d.missing.join(", ")+" belum ada)":""));return;}
     if(!res.ok||!d||!d.ok)throw new Error("sync gagal");
     syncConfigured=true;
@@ -194,8 +197,11 @@ async function syncPull(initial){
   try{
     const res=await fetch("api/state",{headers:{accept:"application/json"}});
     const d=await res.json().catch(()=>null);
+    if(res.status===401){syncReady=true;sessionExpired();return;}
     if(res.status===503){syncConfigured=false;syncReady=true;
-      setDbMode("Data lokal · database belum diatur di server"+
+      setDbMode(d&&d.reason==="pin-belum-diatur"
+        ?"Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman"
+        :"Data lokal · database belum diatur di server"+
         (d&&d.missing&&d.missing.length?" ("+d.missing.join(", ")+" belum ada)":""));return;}
     if(!res.ok||!d||!d.ok)throw new Error("sync gagal");
     syncConfigured=true;syncReady=true;
@@ -213,11 +219,36 @@ const save=()=>{let ok=true;
   if(syncReady&&syncDirty())scheduleSync();
   return ok;};
 save();
-syncPull(true);
-setInterval(()=>{if(!document.hidden)syncPull(false);},30000);
-window.addEventListener("online",()=>{syncConfigured=null;syncPull(false);});
+let authState={pinConfigured:null,authenticated:false};
+function sessionExpired(){
+  authState.authenticated=false;syncConfigured=false;
+  setDbMode("Sesi habis · masuk lagi pakai PIN kasir");
+  if(!$("#app").hidden){$("#app").hidden=true;$("#view-login").hidden=false;
+    const er=$("#login-error");er.textContent="Sesi habis. Masuk lagi pakai PIN kasir ya.";er.hidden=false;}
+}
+async function checkSession(){
+  try{
+    const res=await fetch("api/session",{headers:{accept:"application/json"}});
+    const d=res.ok?await res.json().catch(()=>null):null;
+    if(!d||typeof d.pinConfigured!=="boolean")throw new Error("static");
+    authState=d;
+    if(!d.pinConfigured){
+      $("#login-hint").textContent="PIN server belum diatur: mode lokal saja, belum aman untuk data bersama. Pemilik perlu isi TILLORA_PIN di Vercel.";
+      setDbMode("Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman");
+      return;
+    }
+    if(d.authenticated){if(d.user)S.user=d.user;enter();syncPull(true);}
+  }catch{
+    authState={pinConfigured:false,authenticated:false};
+    $("#login-hint").textContent="Mode lokal/static: tidak ada server PIN, data hanya di perangkat ini dan belum aman untuk data bersama.";
+    setDbMode("Data lokal saja · tidak ada server PIN, belum aman untuk data bersama");
+  }
+}
+checkSession();
+setInterval(()=>{if(!document.hidden&&authState.authenticated)syncPull(false);},30000);
+window.addEventListener("online",()=>{if(authState.authenticated){syncConfigured=null;syncPull(false);}});
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden)syncPull(false);});
+  if(!document.hidden&&authState.authenticated)syncPull(false);});
 
 let toastTimer;
 function toast(msg,undo,variant){
@@ -258,11 +289,37 @@ window.matchMedia("(max-width:1023px)").addEventListener?.("change",()=>{if(!$("
 $$("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 /* ---------- login ---------- */
-$("#login-form").onsubmit=e=>{
+$("#login-form").onsubmit=async e=>{
   e.preventDefault();
   const u=$("#login-user").value.trim();
-  if(!u||!$("#login-pass").value){const er=$("#login-error");er.textContent="Nama kasir dan kata sandi wajib diisi.";er.hidden=false;return;}
-  S.user=u;save();enter();
+  const pin=$("#login-pass").value;
+  const er=$("#login-error");er.hidden=true;
+  if(!u||!pin){er.textContent="Nama kasir dan PIN wajib diisi.";er.hidden=false;return;}
+  try{
+    const res=await fetch("api/login",{method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({user:u,pin})});
+    const d=await res.json().catch(()=>null);
+    if(res.ok&&d&&d.authenticated){
+      authState={pinConfigured:true,authenticated:true};
+      S.user=u;save();$("#login-pass").value="";enter();syncPull(true);return;
+    }
+    if(res.status===503&&d&&d.reason==="pin-belum-diatur"){
+      /* Fallback lokal jujur: boleh masuk demo lokal, data bersama
+         tetap terkunci di server sampai TILLORA_PIN diisi. */
+      authState={pinConfigured:false,authenticated:false};
+      S.user=u;save();enter();
+      setDbMode("Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman");
+      toast("Mode lokal: PIN server belum diatur, data bersama belum aman.");
+      return;
+    }
+    er.textContent=(d&&d.error)||"PIN kasir salah. Coba lagi ya.";
+    er.hidden=false;return;
+  }catch{
+    authState={pinConfigured:false,authenticated:false};
+    S.user=u;save();enter();
+    setDbMode("Data lokal saja · tidak ada server PIN, belum aman untuk data bersama");
+  }
 };
 function enter(){
   $("#view-login").hidden=true;$("#app").hidden=false;
@@ -272,7 +329,11 @@ function enter(){
   $("#dash-tape").innerHTML='<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   setTimeout(()=>go("dashboard"),350);
 }
-$("#logout").onclick=()=>{S.user=null;save();$("#app").hidden=true;$("#view-login").hidden=false;};
+$("#logout").onclick=async()=>{
+  try{await fetch("api/logout",{method:"POST"});}catch{}
+  authState.authenticated=false;syncConfigured=null;
+  S.user=null;save();$("#app").hidden=true;$("#view-login").hidden=false;
+};
 
 /* ---------- dashboard ---------- */
 function renderDashboard(){

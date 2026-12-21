@@ -7,6 +7,9 @@ const parseTx = require("../api/ai/parse-transaction");
 const parseMaster = require("../api/ai/parse-master");
 const insight = require("../api/ai/insight");
 const localParser = require("../public/assets/local-parser");
+process.env.TILLORA_PIN="pin-test-vercel";
+const AUTH={cookie:"tillora_session="+
+  require("../lib/auth").createSession("kasir")};
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -29,7 +32,7 @@ test("vercel health fallback jujur", ()=>{
   assert.equal(res.json().aiMode,"fallback-lokal");
 });
 test("vercel parse-transaction body ter-parse", async ()=>{
-  const res = mockRes(); await parseTx({method:"POST", body:catalog}, res);
+  const res = mockRes(); await parseTx({method:"POST", headers:AUTH, body:catalog}, res);
   const d = res.json();
   assert.equal(res.statusCode,200); assert.equal(d.mode,"fallback-lokal");
   assert.equal(d.items.length,2); assert.equal(d.customer.name,"Ibu Rina");
@@ -37,10 +40,10 @@ test("vercel parse-transaction body ter-parse", async ()=>{
 });
 test("vercel parse-master + insight + method guard", async ()=>{
   let res = mockRes();
-  await parseMaster({method:"POST", body:{text:"produk Kopi Susu harga 18000 kategori Minuman"}}, res);
+  await parseMaster({method:"POST", headers:AUTH, body:{text:"produk Kopi Susu harga 18000 kategori Minuman"}}, res);
   assert.equal(res.json().kind,"product"); assert.equal(res.json().price,18000);
   res = mockRes();
-  await insight({method:"POST", body:{transactions:[],products:[]}}, res);
+  await insight({method:"POST", headers:AUTH, body:{transactions:[],products:[]}}, res);
   assert.ok(res.json().insights.length>=1);
   res = mockRes(); await parseTx({method:"GET"}, res);
   assert.equal(res.statusCode,405);

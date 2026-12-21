@@ -7,6 +7,7 @@ const path = require("node:path");
 const { aiParseTransaction, aiInsight, aiParseMaster, aiTranscribe, health } = require("./lib/ai-service");
 const { config } = require("./lib/nebius");
 const { getSharedState, putSharedState } = require("./lib/turso");
+const auth = require("./lib/auth");
 
 const ROOT = path.join(__dirname, "public");
 const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript",
@@ -20,10 +21,10 @@ function loadEnv(){
   }catch{ /* .env opsional */ }
 }
 loadEnv();
-function sendJSON(res, code, obj){
+function sendJSON(res, code, obj, headers){
   const body = JSON.stringify(obj);
-  res.writeHead(code, { "content-type":"application/json; charset=utf-8",
-    "content-length":Buffer.byteLength(body), "cache-control":"no-store" });
+  res.writeHead(code, Object.assign({ "content-type":"application/json; charset=utf-8",
+    "content-length":Buffer.byteLength(body), "cache-control":"no-store" }, headers||{}));
   res.end(body);
 }
 function readBody(req, limit){
@@ -40,6 +41,33 @@ const server = http.createServer(async (req,res)=>{
   const url = new URL(req.url, "http://localhost");
   try{
     if(url.pathname==="/api/health") return sendJSON(res,200,health());
+    if(url.pathname==="/api/session" && (req.method==="GET"||req.method==="HEAD")){
+      const s2=auth.verifySession(req);
+      return sendJSON(res,200,{ok:true,pinConfigured:auth.pinConfigured(),
+        authenticated:!!s2,user:s2?s2.user:null});
+    }
+    if(url.pathname==="/api/logout" && req.method==="POST")
+      return sendJSON(res,200,{ok:true,authenticated:false},
+        {"set-cookie":auth.clearCookie(req)});
+    if(url.pathname==="/api/login" && req.method==="POST"){
+      if(!auth.pinConfigured()) return sendJSON(res,503,{ok:false,
+        pinConfigured:false,authenticated:false,reason:"pin-belum-diatur",
+        error:"PIN server belum diatur (TILLORA_PIN). App hanya jalan lokal dan belum aman untuk data bersama."});
+      const body=await readBody(req,16*1024);
+      const user=String(body.user||"kasir").trim().slice(0,60)||"kasir";
+      if(!auth.checkPin(typeof body.pin==="string"?body.pin:body.password)){
+        await new Promise(r=>setTimeout(r,400));
+        return sendJSON(res,401,{ok:false,pinConfigured:true,
+          authenticated:false,error:"PIN kasir salah. Coba lagi ya."});
+      }
+      return sendJSON(res,200,{ok:true,pinConfigured:true,
+        authenticated:true,user},
+        {"set-cookie":auth.sessionCookie(auth.createSession(user),req)});
+    }
+    if(url.pathname==="/api/state" || url.pathname.startsWith("/api/ai/")){
+      const denied=auth.guard(req);
+      if(denied) return sendJSON(res,denied.status,denied.body);
+    }
     if(url.pathname==="/api/state" && (req.method==="GET"||req.method==="HEAD")){
       const r=await getSharedState(); return sendJSON(res,r.configured?200:503,r);
     }

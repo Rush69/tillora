@@ -21,8 +21,8 @@ npm start              # http://localhost:4173
 npm test               # 8 test parser + endpoint
 ```
 
-Tanpa dependency npm — Node ≥18 stdlib saja. Login demo: pengguna apa
-pun + kata sandi apa pun (auth sungguhan belum ada).
+Tanpa dependency npm — Node ≥18 stdlib saja. Login kasir memakai
+PIN server (env `TILLORA_PIN`, lihat bagian Kunci PIN).
 
 ## Mode AI (jujur di UI)
 
@@ -46,6 +46,7 @@ public/            UI Tillora — konsep Tactile Ledger (login/dashboard/master/
   assets/ai.js     panel AI copilot (draft transaksi, master, insight)
   assets/pwa.js    service worker + tombol Install saat prompt tersedia
 server.js          HTTP stdlib: static + /api/health + /api/state + /api/ai/*
+lib/auth.js        kunci PIN server + cookie sesi HttpOnly
 lib/turso.js       database bersama Turso (Hrana HTTP, tanpa dependency)
 lib/parser.js      parser lokal + insight lokal (fallback)
 lib/nebius.js      adapter Token Factory, timeout, validasi JSON
@@ -63,9 +64,11 @@ Service worker menyimpan app shell untuk buka offline, tetapi
 `/api/*` selalu network `no-store` dan request non-GET tidak
 pernah masuk cache, jadi health/AI tidak basi.
 
-Endpoint: `GET /api/health`, `GET|PUT /api/state`,
-`POST /api/ai/parse-transaction`,
-`POST /api/ai/parse-master`, `POST /api/ai/insight`.
+Endpoint: `GET /api/health` (publik, status saja),
+`POST /api/login`, `GET /api/session`, `POST /api/logout`,
+`GET|PUT /api/state` (wajib sesi PIN),
+`POST /api/ai/parse-transaction`, `POST /api/ai/parse-master`,
+`POST /api/ai/insight`, `POST /api/ai/transcribe` (wajib sesi PIN).
 AI tidak mengarang harga: item hasil AI dicocokkan ulang ke katalog,
 harga selalu dari master.
 
@@ -89,10 +92,23 @@ Vercel project → Settings → Environment Variables isi
 lalu redeploy. `GET /api/health` menunjukkan `dbConfigured`,
 `dbMissing`, `dbMode` dengan jujur; selama env belum lengkap app
 tetap jalan localStorage dan Beranda berlabel data lokal. Token
-tidak pernah dikirim ke browser. Catatan jujur: belum ada auth
-sungguhan, jadi siapa pun yang tahu URL app bisa membaca/menulis
-state lewat API — cukup untuk demo, jangan isi data pelanggan asli
-sebelum auth ditambah.
+tidak pernah dikirim ke browser.
+
+## Kunci PIN server
+
+Data bersama hanya bisa dibaca/diubah kasir yang masuk. Pemilik
+mengisi `TILLORA_PIN` sendiri di Vercel project → Settings →
+Environment Variables (Production, Secret) lalu redeploy — PIN
+tidak pernah diminta/ditampilkan di chat atau repo. Login benar
+memberi cookie sesi `HttpOnly; SameSite=Lax; Secure` (di HTTPS)
+12 jam; `GET|PUT /api/state` dan `/api/ai/*` tanpa sesi ditolak
+401. PIN diganti = sesi lama otomatis mati. `GET /api/health`
+jujur menampilkan `pinConfigured` + `authMode` tanpa membocorkan
+PIN. Untuk demo/juri, bagikan PIN demo terpisah lewat jalur
+privat (mis. kolom catatan submission), jangan tulis di repo/README.
+Selama `TILLORA_PIN` belum diatur, data bersama **terkunci** (503)
+dan app hanya jalan localStorage per perangkat dengan label
+"belum aman" — fallback lokal, bukan demo terbuka.
 
 ## Demo flow 3 menit
 
@@ -133,6 +149,7 @@ jujur di UI) — key hanya diisi di dashboard platform, tidak di repo.
 | `NEBIUS_WHISPER_MODEL` | tidak | Default `openai/whisper-large-v3`, verifikasi katalog; suara butuh `NEBIUS_API_KEY` |
 | `TURSO_DATABASE_URL` | untuk data bersama | Database URL Turso (`libsql://...`); kosong = localStorage per perangkat |
 | `TURSO_AUTH_TOKEN` | untuk data bersama | Token database Turso, hanya env server; jangan commit/kirim chat |
+| `TILLORA_PIN` | untuk data bersama | PIN kasir server, diisi pemilik di Vercel; kosong=data bersama terkunci, app lokal saja belum aman |
 
 **Render (Blueprint, `render.yaml` sudah siap):** push repo → Render
 Dashboard → New → Blueprint → pilih repo → isi `NEBIUS_API_KEY` saat
@@ -166,8 +183,9 @@ Verifikasi setelah deploy: buka URL publik, `GET /api/health` harus
 ## Belum live (jujur)
 
 Key/kredit Nebius belum ada di workspace ini — yang terverifikasi baru
-fallback lokal + adapter. Deploy publik, video, auth sungguhan, stok
-berkurang sungguhan, pajak, dan export Excel/PDF belum ada.
+fallback lokal + adapter. Video, stok berkurang sungguhan, pajak,
+dan export Excel/PDF belum ada. Auth = satu PIN kasir bersama
+(bukan akun per kasir); cukup demo/toko kecil, bukan multi-tenant.
 
 ## Deploy alternatif tanpa kartu
 

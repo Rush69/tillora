@@ -1,11 +1,15 @@
 "use strict";
 /* State bersama Tillora (Turso). GET ambil, PUT simpan+gabung konflik.
-   Tanpa TURSO_DATABASE_URL/TURSO_AUTH_TOKEN: 503 jujur, browser tetap
+   Wajib login PIN server (lib/auth.js): tanpa sesi 401, PIN belum
+   diatur 503 terkunci. Tanpa TURSO_*: 503 jujur, browser tetap
    jalan localStorage. Token tidak pernah keluar dari server. */
 const { getSharedState, putSharedState } = require("../lib/turso");
 const { send, readBody } = require("../lib/vercel-handler");
+const { guard } = require("../lib/auth");
 
 module.exports = async (req, res) => {
+  const denied = guard(req);
+  if(denied) return send(res, denied.status, denied.body);
   try{
     if(req.method === "GET" || req.method === "HEAD"){
       const r = await getSharedState();

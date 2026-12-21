@@ -30,11 +30,11 @@
     <p class="muted">Masuk dulu, langsung bisa terima pesanan.</p>
     <form id="login-form">
       <label>Nama kasir<input id="login-user" autocomplete="username" value="kasir" required></label>
-      <label>Kata sandi<input id="login-pass" type="password" autocomplete="current-password" value="demo" required></label>
+      <label>PIN kasir<input id="login-pass" type="password" autocomplete="current-password" placeholder="PIN dari pemilik toko" required></label>
       <p class="field-error" id="login-error" role="alert" hidden></p>
       <button class="btn primary big" type="submit">Masuk <kbd>Enter</kbd></button>
     </form>
-    <p class="hint">Ini demo. Data contoh hanya tersimpan di HP/browser ini.</p>
+    <p class="hint" id="login-hint">PIN dicek di server. Data bersama hanya bisa dibuka kasir yang masuk.</p>
     <button class="btn install-app" type="button" data-install-app hidden><span aria-hidden="true">↓</span> Install aplikasi Tillora</button>
   </div>
 </section>
