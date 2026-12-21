@@ -114,7 +114,7 @@ test("hint keyboard ⌘K/F2/F8 sembunyi di mobile, tetap desktop", ()=>{
   // copy Gemini
   for(const t of ["Pilih menu, cek, lalu bayar.","ketik atau bicara, cek dulu sebelum bayar",
     'placeholder="Contoh: 2 kopi susu, 1 roti buat Bu Rina"',
-    "Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.",
+    "Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.",
     "Pelanggan baru? Ketik namanya, lalu pilih + Tambah.",
     "Ketik nama menu, lalu pilih dari daftar. Harga langsung terisi."])
     assert.ok(html.includes(t), t);
@@ -622,7 +622,7 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   assert.ok(ai.includes('"Bantuan lokal di browser · AI belum tersambung"'));
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
-  assert.ok(html.includes("Bantuan lokal cuma bantu isi"));
+  assert.ok(ai.includes('"Bantuan lokal")+" cuma bantu isi'));
   for(const src of [html,ai,app]) assert.ok(!src.includes("Parser lokal") && !src.includes("parser lokal"));
   // kembalian sidebar dibersihkan seketika di pay(), bukan menunggu render 900ms
   assert.ok(app.includes('$("#cash-in").value="";updateChange();'));

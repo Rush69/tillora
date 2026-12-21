@@ -7,18 +7,21 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("toast bayar radius 14px dan di HP di atas sticky-pay", () => {
+test("toast bayar radius 14px di atas layar, tidak menutupi Cetak/Bagikan", () => {
   const app = read("public/assets/app.js");
   const css = read("public/assets/styles.css");
   /* pay() memakai varian toast-pay, bukan pil oval bawaan */
   assert.ok(app.includes('toast(`Pembayaran ${rp(total)} selesai`,null,"toast-pay");'));
   assert.ok(!app.includes("Struknya siap"));
-  assert.ok(css.includes(".toast.toast-pay{border-radius:14px;"));
+  assert.ok(css.includes(".toast.toast-pay{top:calc(78px + env(safe-area-inset-top));bottom:auto;border-radius:14px;"));
   /* satu baris + sentuhan tembus ke Cetak/Bagikan di bawahnya */
   assert.ok(css.includes("white-space:nowrap;pointer-events:none}"));
   assert.ok(css.includes(".toast.toast-pay span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"));
-  /* di HP toast duduk di atas sticky-pay + safe-area, lebar tepi layar */
-  assert.ok(css.includes(".toast.toast-pay{left:12px;right:12px;transform:none;bottom:calc(88px + env(safe-area-inset-bottom))}"));
+  /* di HP toast di atas layar bawah topbar, jauh dari struk/Cetak/Bagikan/sticky-pay */
+  assert.ok(css.includes(".toast.toast-pay{left:12px;right:12px;transform:none;top:calc(66px + env(safe-area-inset-top));bottom:auto}"));
+  assert.ok(!css.includes("bottom:calc(88px + env(safe-area-inset-bottom))"));
+  /* toast bayar lebih singkat: 3,5 detik */
+  assert.ok(app.includes('variant==="toast-pay"?3500:6000'));
 });
 
 test("indikator Beranda: nama kasir aktif · Ganti shift", () => {
@@ -80,4 +83,22 @@ test("docs/ (GitHub Pages) ikut membawa perubahan yang sama", () => {
   assert.equal(read("docs/index.html"), read("public/index.html"));
   assert.equal(read("docs/assets/app.js"), read("public/assets/app.js"));
   assert.equal(read("docs/assets/styles.css"), read("public/assets/styles.css"));
+});
+
+test("copy note Pesanan mengikuti provider: Gemini live bukan Bantuan lokal", () => {
+  const ai = read("public/assets/ai.js");
+  const app = read("public/assets/app.js");
+  const html = read("public/index.html");
+  assert.ok(ai.includes('function aiTxNoteText(provider=currentAiProvider)'));
+  assert.ok(ai.includes('(provider?"AI "+provider:"Bantuan lokal")+" cuma bantu isi, cek dulu sebelum tekan Bayar."'));
+  assert.ok(ai.includes('window.TilloraAiTxNoteText=()=>aiTxNoteText();'));
+  assert.ok(ai.includes('currentAiProvider=provider||null;'));
+  /* peringatan stok/transkrip tidak ditimpa saat heading diperbarui */
+  assert.ok(ai.includes('if(note&&!note.dataset.capCodes&&['));
+  /* reset sesudah bayar + cap bersih memakai note provider aktif */
+  assert.ok(app.includes('capNote.textContent=defaultAiTxNote();'));
+  assert.ok(app.includes('aiNote.textContent=defaultAiTxNote();'));
+  assert.ok(!app.includes('aiNote.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal'));
+  /* markup awal netral, tidak mengklaim lokal sebelum health terbaca */
+  assert.ok(html.includes('id="ai-tx-note">Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.</p>'));
 });

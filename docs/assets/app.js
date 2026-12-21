@@ -312,11 +312,12 @@ window.addEventListener("online",()=>{if(authState.authenticated){syncConfigured
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden&&authState.authenticated)syncPull(false);});
 
+const defaultAiTxNote=()=>window.TilloraAiTxNoteText?window.TilloraAiTxNoteText():"Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";
 let toastTimer;
 function toast(msg,undo,variant){
   const t=$("#toast");t.className="toast"+(variant?" "+variant:"");t.innerHTML="";const span=document.createElement("span");span.textContent=msg;t.append(span);
   if(undo){const b=document.createElement("button");b.textContent="Urungkan";b.onclick=()=>{undo();t.hidden=true;};t.append(b);}
-  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,6000);
+  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,variant==="toast-pay"?3500:6000);
 }
 
 /* ---------- navigasi ---------- */
@@ -791,7 +792,7 @@ function renderTicket(feedCode){
     }).filter(Boolean);
     if(!relevant.length){
       delete capNote.dataset.capCodes;
-      capNote.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";
+      capNote.textContent=defaultAiTxNote();
     }else{
       capNote.textContent=relevant.map(({i,prod})=>i.qty>(prod.stock??0)
         ?`Stok ${i.name} cuma ${prod.stock??0}, pesanan ${i.qty}`
@@ -983,7 +984,7 @@ function pay(){
   /* State AI dibersihkan sesudah bayar: teks + peringatan lama tidak basi. */
   const aiIn=$("#ai-tx-input");if(aiIn)aiIn.value="";
   const aiMeta=$("#ai-tx-meta");if(aiMeta)aiMeta.textContent="ketik atau bicara, cek dulu sebelum bayar";
-  const aiNote=$("#ai-tx-note");if(aiNote){delete aiNote.dataset.capCodes;aiNote.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+  const aiNote=$("#ai-tx-note");if(aiNote){delete aiNote.dataset.capCodes;aiNote.textContent=defaultAiTxNote();}
   renderFrequent(); /* badge stok Menu favorit langsung benar sesudah bayar */
   resetInsight();
   $("#pay-btn").disabled=true;$("#sticky-pay-btn").disabled=true;

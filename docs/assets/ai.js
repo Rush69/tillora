@@ -38,8 +38,21 @@ async function aiPost(path, body){
     return staticFallback(path, body);
   }
 }
+let currentAiProvider=null;
+function aiTxNoteText(provider=currentAiProvider){
+  return "Ketik atau tekan Suara lalu bicara. "+(provider?"AI "+provider:"Bantuan lokal")+" cuma bantu isi, cek dulu sebelum tekan Bayar.";
+}
+window.TilloraAiTxNoteText=()=>aiTxNoteText();
 function setAiHeadings(provider){
-  const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode");
+  currentAiProvider=provider||null;
+  const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode"),note=$ai("#ai-tx-note");
+  /* Note bawaan mengikuti provider nyata (Gemini live jangan disebut
+     Bantuan lokal). Peringatan stok/transkrip yang sedang tampil tidak
+     ditimpa: hanya teks bawaan/netral yang diganti. */
+  if(note&&!note.dataset.capCodes&&[
+    "Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.",
+    aiTxNoteText(null),aiTxNoteText("Gemini"),aiTxNoteText("Nebius")
+  ].includes(note.textContent))note.textContent=aiTxNoteText();
   if(tx)tx.textContent=provider?"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider:"✦ Tulis atau ucapkan pesanan, dibantu lokal";
   if(master)master.textContent=provider?"✦ Tulis saja, dibantu AI "+provider:"✦ Tulis saja, dibantu lokal";
   if(insight)insight.textContent="✦ Ringkasan otomatis";
@@ -227,7 +240,7 @@ const aiTxInput=$ai("#ai-tx-input");
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
   const note=$ai("#ai-tx-note");
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
-    note.textContent="Ketik atau tekan Suara lalu bicara. Bantuan lokal cuma bantu isi, cek dulu sebelum tekan Bayar.";}
+    note.textContent=aiTxNoteText();}
 });
 const txForm = $ai("#ai-tx-form");
 if(txForm) txForm.onsubmit = async e => {
