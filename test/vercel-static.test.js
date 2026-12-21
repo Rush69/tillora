@@ -492,7 +492,8 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(html.includes('id="ai-insight-title">✦ Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(provider)"));
   assert.ok(ai.includes("setAiHeadings(provider)"));
-  assert.ok(ai.includes("setAiHeadings(null)"));
+  // health gagal sesaat tidak menurunkan heading provider yang terbukti
+  assert.ok(!ai.includes("setAiHeadings(null)"));
 });
 
 
@@ -619,7 +620,7 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   // jargon tuntas: header + meta + heading Pesanan/Data + note
   assert.ok(ai.includes('"✦ Bantuan lokal · AI belum tersambung"'));
   assert.ok(ai.includes('"Bantuan lokal · AI belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal di browser · AI belum tersambung"'));
+  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server lagi belum terjangkau"'));
   assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
   assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
   assert.ok(ai.includes('"Bantuan lokal")+" cuma bantu isi'));

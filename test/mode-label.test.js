@@ -30,7 +30,8 @@ test("session/health di-retry no-store sebelum vonis mode lokal", () => {
   assert.ok(app.includes("Data tersinkron di semua perangkat, tapi login lagi belum terjangkau. Coba Masuk lagi ya."));
   /* AI: health gagal = lagi dicek ulang + retry, bukan Mode lokal */
   assert.ok(ai.includes("async function refreshAiMode(attempt=0)"));
-  assert.ok(ai.includes('el.textContent = "✦ Status AI lagi dicek ulang…";'));
+  assert.ok(ai.includes('"✦ Status AI lagi dicek ulang…"'));
+  assert.ok(ai.includes('"✦ AI "+currentAiProvider+" tersambung · status lagi dicek ulang…"'));
   assert.ok(ai.includes("if(attempt < 3) setTimeout(() => refreshAiMode(attempt + 1)"));
   assert.ok(ai.includes('"✦ Bantuan lokal · data tersinkron di semua perangkat"'));
   assert.ok(!ai.includes('catch{ el.textContent = "✦ Mode lokal'));
@@ -47,7 +48,7 @@ test("tombol Ganti shift di kanan bar kasir dan jelas", () => {
 });
 
 test("service worker cache v2 membuang shell basi", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v7"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v8"'));
 });
 
 test("docs/ ikut membawa perbaikan label mode", () => {

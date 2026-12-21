@@ -3,7 +3,7 @@
    Aman untuk data: /api/* dan request non-GET tidak pernah masuk cache.
    Navigasi + kode aplikasi network-first supaya deploy baru tidak basi;
    cache hanya cadangan saat offline. Ikon/gambar cache-first. */
-const CACHE = "tillora-pwa-v7";
+const CACHE = "tillora-pwa-v8";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -6,7 +6,7 @@ function aiMetaText(d){
      menyiratkan AI live. */
   const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
     : d.mode === "gemini-live" ? "AI Gemini tersambung"
-    : d.mode === "static-fallback" ? "Bantuan lokal di browser · AI belum tersambung"
+    : d.mode === "static-fallback" ? "Bantuan lokal dipakai · AI server lagi belum terjangkau"
     : "Bantuan lokal · AI belum tersambung";
   return mode;
 }
@@ -27,7 +27,8 @@ function staticFallback(path, body){
 }
 async function aiPost(path, body){
   try{
-    const res = await fetch(apiUrl(path), { method:"POST", headers:{"content-type":"application/json"},
+    const res = await fetch(apiUrl(path), { method:"POST", cache:"no-store",
+      credentials:"same-origin", headers:{"content-type":"application/json"},
       body: JSON.stringify(body) });
     if(!res.ok) throw new Error("layanan AI lagi bermasalah");
     const d = await res.json();
@@ -78,8 +79,12 @@ async function refreshAiMode(attempt=0){
   }catch{
     /* Satu cek health gagal (cache/jaringan) bukan bukti mode lokal:
        tampilkan lagi dicek + retry, jangan vonis lokal. */
-    el.textContent = "✦ Status AI lagi dicek ulang…";
-    el.classList.remove("live"); setAiHeadings(null);
+    el.textContent = currentAiProvider
+      ? "✦ AI "+currentAiProvider+" tersambung · status lagi dicek ulang…"
+      : "✦ Status AI lagi dicek ulang…";
+    el.classList.toggle("live", !!currentAiProvider);
+    /* Heading tidak diturunkan ke lokal hanya karena satu cek health
+       gagal; provider terakhir yang terbukti tetap ditampilkan. */
     if(attempt < 3) setTimeout(() => refreshAiMode(attempt + 1), [600,1500,4000][attempt]);
   }
 }
@@ -134,12 +139,12 @@ async function voiceSend(blob, mimeType){
   voiceUi("sending", "Rekaman selesai, lagi ditranskrip server…");
   try{
     const audioBase64 = await blobToBase64(blob);
-    const res = await fetch(apiUrl("/api/ai/transcribe"), { method:"POST",
-      headers:{"content-type":"application/json"},
+    const res = await fetch(apiUrl("/api/ai/transcribe"), { method:"POST", cache:"no-store",
+      credentials:"same-origin", headers:{"content-type":"application/json"},
       body: JSON.stringify({ audioBase64, mimeType }) });
     const d = res.ok ? await res.json().catch(()=>null) : null;
     if(d && d.ok && d.text){
-      input.value = d.text;
+      input.value = d.text; saveAiTxText();
       voiceUi("idle", d.note || "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.");
       input.focus();
     } else {
@@ -237,22 +242,28 @@ if(voiceBtn) voiceBtn.onclick = () => {
 };
 
 const aiTxInput=$ai("#ai-tx-input");
+const AI_TX_KEY="tillora-ai-tx-text";
+function saveAiTxText(){ try{ localStorage.setItem(AI_TX_KEY, aiTxInput?aiTxInput.value:""); }catch{} }
+if(aiTxInput){
+  try{ const saved=localStorage.getItem(AI_TX_KEY); if(saved&&!aiTxInput.value)aiTxInput.value=saved; }catch{}
+}
 if(aiTxInput)aiTxInput.addEventListener("input",()=>{
+  saveAiTxText();
   const note=$ai("#ai-tx-note");
   if(note&&note.dataset.capCodes){delete note.dataset.capCodes;
     note.textContent=aiTxNoteText();}
 });
 /* Kata ambigu ("roti"): tampilkan pilihan menu, belum masuk draft
    sampai kasir memilih sendiri — AI tidak menebak acak. */
-function escHtml(x){ return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escAiHtml(x){ return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function clearAmbiguity(){ const box=$ai("#ai-ambiguity"); if(box){ box.hidden=true; box.innerHTML=""; } }
 function renderAmbiguity(ambiguities){
   const box=$ai("#ai-ambiguity"); if(!box) return;
   const list=(ambiguities||[]).filter(a=>a && a.options && a.options.length);
   if(!list.length){ clearAmbiguity(); return; }
   box.hidden=false;
-  box.innerHTML=list.map((a,ai)=>`<p class="ai-amb-q">${escHtml(a.question||"Menu yang mana? Pilih dulu ya.")}</p>
-    <div class="ai-amb-opts">${a.options.map(o=>`<button type="button" class="btn ai-amb-btn" data-amb="${ai}" data-code="${escHtml(o.code)}">${escHtml(o.name)}${o.price?` · Rp${Number(o.price).toLocaleString("id-ID")}`:""}</button>`).join("")}</div>`).join("");
+  box.innerHTML=list.map((a,ai)=>`<p class="ai-amb-q">${escAiHtml(a.question||"Menu yang mana? Pilih dulu ya.")}</p>
+    <div class="ai-amb-opts">${a.options.map(o=>`<button type="button" class="btn ai-amb-btn" data-amb="${ai}" data-code="${escAiHtml(o.code)}">${escAiHtml(o.name)}${o.price?` · Rp${Number(o.price).toLocaleString("id-ID")}`:""}</button>`).join("")}</div>`).join("");
   box.querySelectorAll(".ai-amb-btn").forEach(btn=>btn.onclick=()=>{
     const a=list[Number(btn.dataset.amb)];
     const prod=TL.S.products.find(x=>x.code===btn.dataset.code);
@@ -286,8 +297,6 @@ if(txForm) txForm.onsubmit = async e => {
       { text, products: TL.S.products, customers: TL.S.customers });
     meta.textContent = aiMetaText(d);
     note.textContent = d.note || "";
-    if((!d.items || !d.items.length) && !(d.ambiguities && d.ambiguities.length)){
-      TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
     if(d.customer){
       const cust = TL.S.customers.find(c=>c.id===d.customer.id) || d.customer;
       TL.S.draft.customer = cust; $ai("#cust-input").value = cust.name;
@@ -296,6 +305,10 @@ if(txForm) txForm.onsubmit = async e => {
          Tampilkan di kolom pelanggan supaya kasir bisa + Tambah. */
       TL.S.draft.customer = null; $ai("#cust-input").value = d.customerName;
     }
+    if((!d.items || !d.items.length) && !(d.ambiguities && d.ambiguities.length)){
+      /* Teks + pelanggan tetap dipertahankan, draft disimpan. */
+      TL.autosave(); TL.renderTicket();
+      TL.toast("AI belum menemukan menu itu. Cek lagi nama menunya ya."); return; }
     const cappedMsgs = [];
     for(const it of d.items){
       const prod = TL.S.products.find(x=>x.code===it.code);
@@ -371,7 +384,9 @@ if(insightBtn) insightBtn.onclick = async () => {
     /* Badge di judul sudah bilang Bantuan lokal/AI live: meta tidak
        mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
     meta.textContent = "berdasarkan periode ini";
-    setAiHeadings(d.mode === "nebius-live" ? "Nebius" : d.mode === "gemini-live" ? "Gemini" : null);
+    if(d.mode === "nebius-live") setAiHeadings("Nebius");
+    else if(d.mode === "gemini-live") setAiHeadings("Gemini");
+    else refreshAiMode(); /* fallback lokal: heading ikut health, bukan vonis lokal */
     list.innerHTML = (d.insights||[]).map(i =>
       `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
       || '<p class="hint">Belum ada ringkasan untuk periode ini.</p>';

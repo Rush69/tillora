@@ -211,7 +211,7 @@ async function syncPush(){
       headers:{"content-type":"application/json"},
       body:JSON.stringify({baseVersion:syncMeta.version,state:sharedState()})});
     const d=await res.json().catch(()=>null);
-    if(res.status===401){sessionExpired();return;}
+    if(res.status===401){confirmSessionExpired();return;}
     if(res.status===503){syncConfigured=false;
       setDbMode(d&&d.reason==="pin-belum-diatur"
         ?"Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman"
@@ -236,7 +236,7 @@ async function syncPull(initial){
   try{
     const res=await fetch("api/state",{cache:"no-store",credentials:"same-origin",headers:{accept:"application/json"}});
     const d=await res.json().catch(()=>null);
-    if(res.status===401){syncReady=true;sessionExpired();return;}
+    if(res.status===401){syncReady=true;confirmSessionExpired();return;}
     if(res.status===503){syncConfigured=false;syncReady=true;
       setDbMode(d&&d.reason==="pin-belum-diatur"
         ?"Data lokal saja · PIN server belum diatur, data bersama terkunci dan belum aman"
@@ -263,6 +263,26 @@ const save=()=>{let ok=true;
   return ok;};
 save();
 let authState={pinConfigured:null,authenticated:false};
+let confirmingSession=false;
+async function confirmSessionExpired(){
+  /* 401 sesaat dari sinkron bukan bukti sesi habis: jangan flash
+     logout di tengah pesanan. Cek /api/session dulu (retry);
+     hanya logout bila server memang bilang belum masuk. */
+  if(confirmingSession)return; confirmingSession=true;
+  try{
+    const{res,d}=await fetchJsonRetry("api/session",{headers:{accept:"application/json"}},3);
+    if(res.ok&&d&&d.authenticated){
+      authState=d; if(d.user)S.user=d.user;
+      setDbMode("Data tersinkron di semua perangkat · lagi menyambung ulang…");
+      setTimeout(()=>syncPull(false),1500);
+      return;
+    }
+    if(res.ok&&d&&d.pinConfigured&&!d.authenticated){sessionExpired();return;}
+    setDbMode("Data tersinkron di semua perangkat · lagi menyambung ulang…");
+  }catch{
+    setDbMode("Data tersinkron di semua perangkat · lagi menyambung ulang…");
+  }finally{confirmingSession=false;}
+}
 function sessionExpired(){
   authState.authenticated=false;syncConfigured=false;
   setDbMode("Sesi habis · masuk lagi pakai PIN kasir");
