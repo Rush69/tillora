@@ -45,5 +45,5 @@ test("master: AI balas type member huruf kecil tetap Member, bukan Umum", async 
 });
 
 test("cache service worker naik supaya shell baru terambil", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
 });

@@ -438,7 +438,7 @@ if(insightBtn) insightBtn.onclick = async () => {
       { transactions: TL.reportRows(), products: TL.S.products, favorites: TL.FREQUENT || [] });
     /* Badge di judul sudah bilang Bantuan lokal/AI live: meta tidak
        mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
-    meta.textContent = "periode ini";
+    meta.textContent = "berdasarkan periode ini";
     if(d.mode === "nebius-live") setAiHeadings("Nebius");
     else if(d.mode === "gemini-live") setAiHeadings("Gemini");
     else refreshAiMode(); /* fallback lokal: heading ikut health, bukan vonis lokal */

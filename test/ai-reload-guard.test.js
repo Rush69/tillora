@@ -53,5 +53,5 @@ test("401 sinkron dikonfirmasi sesi dulu, bukan flash logout", () => {
   assert.ok(app.includes("async function confirmSessionExpired()"));
   assert.ok(app.includes("if(res.status===401){confirmSessionExpired();return;}"));
   assert.ok(app.includes("if(res.status===401){syncReady=true;confirmSessionExpired();return;}"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
 });

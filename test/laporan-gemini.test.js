@@ -41,7 +41,7 @@ test("Laporan UI: bintang tidak dobel, periode pendek, SW v20",()=>{
  const html=read("public/index.html"), ai=read("public/assets/ai.js"), css=read("public/assets/styles.css");
  assert.ok(html.includes('ai-insight-icon" aria-hidden="true">✦</span><strong id="ai-insight-title">Ringkasan otomatis'));
  assert.ok(!html.includes('id="ai-insight-title">✦'));
- assert.ok(ai.includes('meta.textContent = "periode ini";'));
+ assert.ok(ai.includes('meta.textContent = "berdasarkan periode ini";'));
  assert.ok(css.includes(".ai-meta{")&&css.includes("white-space:normal"));
- assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+ assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
 });

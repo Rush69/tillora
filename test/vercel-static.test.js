@@ -694,7 +694,7 @@ test("Gemini struk batal + ringkasan: bukan bukti bayar, alasan merah, tunai dik
   // ringkasan: badge Bantuan lokal tidak diulang meta, tombol jadi Perbarui sesudah dimuat
   const insightHandler = ai.slice(ai.indexOf("const insightBtn"));
   assert.ok(!insightHandler.includes("meta.textContent = aiMetaText(d);"));
-  assert.ok(insightHandler.includes('meta.textContent = "periode ini";'));
+  assert.ok(insightHandler.includes('meta.textContent = "berdasarkan periode ini";'));
   assert.ok(insightHandler.includes('insightBtn.textContent = "Perbarui ringkasan";'));
   assert.ok(insightHandler.includes("favorites: TL.FREQUENT || []"));
   assert.ok(app.includes('const btn=$("#ai-insight-btn");if(btn)btn.textContent="Lihat ringkasan";'));
@@ -722,9 +722,10 @@ test("Gemini 9.6: struk batal QRIS/Transfer dana dikembalikan sesuai cara bayar,
   assert.ok(app.includes('+(tx.status==="void"?row(refundLabel,rp(tx.total),"receipt-refund")'));
   assert.ok(!app.includes('tx.status==="void"&&tunai?row("Tunai dikembalikan"'));
   // ringkasan: angka + satuan pesanan satu potongan nowrap, nominal juga utuh
-  assert.ok(app.includes('<span class="summary-part summary-count">· ${lunas.length}&nbsp;pesanan&nbsp;dibayar</span>'));
-  assert.ok(app.includes('<span class="summary-part">· penjualan ${rp(omzet)}</span>'));
-  assert.ok(app.includes('<span class="summary-part">· rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
+  assert.ok(app.includes('<span class="summary-part summary-count">${lunas.length}&nbsp;pesanan&nbsp;dibayar</span>'));
+  assert.ok(app.includes('<span class="summary-part">penjualan ${rp(omzet)}</span>'));
+  assert.ok(app.includes('<span class="summary-part">rata-rata ${rp(lunas.length?omzet/lunas.length:0)}</span>'));
+  assert.ok(app.includes('class="summary-sep"'));
   assert.ok(app.includes('<strong class="report-total-count">Total lunas (${lunas.length}&nbsp;pesanan)</strong>'));
   assert.ok(css.includes(".summary-part,.report-total-count{display:inline-block;white-space:nowrap}"));
 });

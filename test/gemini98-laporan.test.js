@@ -51,8 +51,8 @@ test("Gemini 9.8 UI: subtitle tidak terpotong, separator ringkasan menempel, SW 
  const css=read("public/assets/styles.css"), app=read("public/assets/app.js");
  assert.ok(css.includes(".ai-meta{")&&css.includes("white-space:normal")&&css.includes("overflow-wrap:anywhere"));
  assert.ok(css.includes("@media(max-width:640px){.ai-meta{order:4;flex:1 1 100%}"));
- assert.ok(css.includes("#report-summary{line-height:1.55;display:flex;flex-wrap:wrap"));
- assert.ok(app.includes('<span class="summary-part">· penjualan'));
+ assert.ok(css.includes("#report-summary{line-height:1.55;display:block}"));
+ assert.ok(app.includes('<span class="summary-line">'));
  assert.ok(!app.includes('(WIB) · <span'));
- assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+ assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
 });

@@ -56,6 +56,6 @@ test("Gemini 9.7: toast lebar 1-2 baris di bawah heading, SW v19", () => {
   assert.ok(css.includes("top:calc(96px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw)"));
   assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(84px + env(safe-area-inset-top))}}"));
   assert.ok(css.includes(".toast span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
   assert.equal(read("docs/assets/ai.js"), ai);
 });

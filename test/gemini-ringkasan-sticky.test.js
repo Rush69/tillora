@@ -47,7 +47,7 @@ test("promo tidak dobel: pendamping menu berbeda, bukan varian nama jangkar", ()
   // aturan yang sama masuk prompt Nebius live
   const svc = read("lib/ai-service.js");
   assert.ok(svc.includes("BERBEDA dari menu jangkarnya"));
-  assert.ok(svc.includes("tandai (kritis) bila sisa <=3"));
+  assert.ok(svc.includes("Nama sisa N (kritis) bila sisa <=3"));
 });
 
 test("nowrap pesanan dibayar: NBSP + inline-block, angka tidak pisah kata", () => {
@@ -87,5 +87,5 @@ test("docs/ ikut membawa perubahan yang sama + cache SW v5", () => {
                      "assets/local-parser.js", "index.html", "sw.js"]) {
     assert.equal(read("docs/" + rel), read("public/" + rel), rel);
   }
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v20"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
 });
