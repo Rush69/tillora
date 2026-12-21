@@ -376,6 +376,10 @@ async function logout(){
 
 /* ---------- dashboard ---------- */
 function renderDashboard(){
+  /* Indikator kasir aktif di Beranda (user-chip header hilang di HP):
+     nama kasir yang login + jalan Ganti shift yang sama dengan palette. */
+  const dashCashier=$("#dash-cashier");
+  if(dashCashier)dashCashier.textContent=S.user||"Kasir";
   const t=wibKey(new Date());
   const todays=S.transactions.filter(x=>wibKey(x.date)===t&&x.status==="lunas");
   const omzet=todays.reduce((a,x)=>a+x.total,0);
@@ -395,6 +399,7 @@ function renderDashboard(){
     <strong class="num tape-total">${rp(x.total)}</strong></div>`).join("")
     :'<div class="empty">Belum ada penjualan. Pesanan yang sudah dibayar akan muncul di sini.</div>';
 }
+$("#dash-shift-btn").onclick=()=>requestLogout();
 $("#dash-command").onsubmit=e=>{
   e.preventDefault();const q=$("#dash-input").value.trim();
   if(q.startsWith("+")){go("master");$("#m-name").value=q.slice(1).trim();$("#m-name").focus();}
@@ -570,6 +575,7 @@ function overStockItems(){
 function hideReceipt(){
   const receipt=$("#receipt");
   receipt.hidden=true;receipt.textContent="";receipt.classList.remove("tear");
+  const actions=$("#receipt-inline-actions");if(actions)actions.hidden=true;
 }
 /* Struk bisa dijelaskan + dilihat lagi: subtotal, diskon, total, kembalian.
    Inline struk hilang saat pindah menu (perilaku lama), tapi struk terakhir
@@ -664,16 +670,26 @@ $("#receipt-close").onclick=closeReceipt;
 $("#receipt-x").onclick=closeReceipt;
 $("#receipt-modal").addEventListener("click",e=>{if(e.target.id==="receipt-modal")closeReceipt();});
 $("#receipt-last-btn").onclick=()=>{if(lastReceiptId)openReceipt(lastReceiptId);};
-/* Cetak memakai print CSS: hanya badan struk yang tercetak. */
-$("#receipt-print").onclick=()=>{if(receiptModalId)window.print();};
-$("#receipt-share").onclick=async()=>{
-  const tx=S.transactions.find(x=>x.id===receiptModalId);if(!tx)return;
+/* Cetak/Bagikan dipakai modal struk DAN tombol di bawah struk inline
+   sesudah bayar, jadi kasir tidak perlu buka modal dulu. Cetak memakai
+   print CSS: hanya badan struk modal yang tercetak. */
+async function shareReceipt(tx){
+  if(!tx)return;
   const text=receiptText(tx);
   try{
     if(navigator.share){await navigator.share({title:"Struk "+tx.id,text});}
     else{await navigator.clipboard.writeText(text);toast("Struk sudah disalin, tinggal tempel untuk dibagikan.");}
   }catch{/* pengguna membatalkan bagikan */}
-};
+}
+function printReceipt(id){
+  if(!id)return;
+  openReceipt(id);
+  setTimeout(()=>window.print(),60);
+}
+$("#receipt-print").onclick=()=>{if(receiptModalId)window.print();};
+$("#receipt-share").onclick=()=>shareReceipt(S.transactions.find(x=>x.id===receiptModalId));
+$("#receipt-inline-print").onclick=()=>printReceipt(lastReceiptId);
+$("#receipt-inline-share").onclick=()=>shareReceipt(S.transactions.find(x=>x.id===lastReceiptId));
 /* Saran AI Laporan tidak boleh basi: data berubah -> saran lama dibuang. */
 let insightRangeKey=null;
 function resetInsight(){
@@ -890,7 +906,7 @@ function pay(){
   const receipt=$("#receipt");
   receipt.hidden=false;receipt.classList.remove("tear");void receipt.offsetWidth;receipt.classList.add("tear");
   receipt.innerHTML=receiptHTML(tx);
-  lastReceiptId=id;$("#receipt-last-btn").hidden=false;
+  lastReceiptId=id;$("#receipt-last-btn").hidden=false;$("#receipt-inline-actions").hidden=false;
   $("#draft-badge").textContent="● Lunas";$("#draft-badge").className="badge green";
   S.draft={customer:null,items:[],method:S.draft.method,savedAt:null};
   $("#cust-input").value="";$("#cash-in").value="";updateChange(); /* kembalian sidebar langsung bersih, tidak nempel */ save();
@@ -904,7 +920,7 @@ function pay(){
   $("#sticky-count").textContent="Keranjang kosong";$("#sticky-total").textContent=rp(0);
   setTimeout(()=>{renderTicket();$("#draft-badge").textContent="● Belum dibayar";$("#draft-badge").className="badge amber";
     focusCustomerFirst();},900);
-  toast(`Pembayaran ${rp(total)} selesai. Struknya siap.`);
+  toast(`Pembayaran ${rp(total)} selesai. Struknya siap.`,null,"toast-pay");
 }
 $("#pay-btn").onclick=pay;
 $("#sticky-pay-btn").onclick=pay;
