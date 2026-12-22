@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Tillora — Kasir cafe dibantu AI</title>
 <meta name="description" content="Tillora: kasir cafe satu layar dibantu AI — catat pesanan, bayar, lalu lihat laporan.">
 <meta name="theme-color" content="#1B4332">
@@ -28,9 +28,9 @@
     <div class="brand login-brand"><span class="login-logo-wrap"><img class="brand-logo" src="assets/logo-t.svg" alt=""></span><div class="brand-text"><strong>Tillora</strong><small>KASIR CAFE + AI</small></div></div>
     <h1>Halo, siap jualan?</h1>
     <p class="muted">Masuk dulu, langsung bisa terima pesanan.</p>
-    <form id="login-form">
-      <label>Nama kasir<input id="login-user" autocomplete="username" value="kasir" required></label>
-      <label>PIN kasir<input id="login-pass" type="password" autocomplete="current-password" placeholder="PIN dari pemilik toko" required></label>
+    <form id="login-form" autocomplete="off">
+      <label>Nama kasir<input id="login-user" name="tillora-cashier-name-x" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Nama" value="" required></label>
+      <label>PIN kasir<input id="login-pass" name="tillora-cashier-pin-x" type="password" autocomplete="one-time-code" value="" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="PIN" required></label>
       <p class="field-error" id="login-error" role="alert" hidden></p>
       <button class="btn primary big" type="submit">Masuk <kbd>Enter</kbd></button>
     </form>
@@ -76,7 +76,7 @@
       </div>
       <h2 class="section-title">Transaksi terakhir</h2>
       <p class="hint" id="dash-tape-sub"></p>
-      <div id="dash-tape" class="tape" aria-live="polite"></div>
+      <div id="dash-tape" class="tape" aria-live="polite"><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div>
     </section>
 
     <!-- MASTER -->
@@ -85,7 +85,7 @@
       <h1 class="headline">Tambah data, cepat saja.</h1>
       <p class="muted">Isi yang penting dulu. Sisanya bisa ditambah kalau perlu.</p>
       <form id="ai-master-form" class="panel ai-panel" onsubmit="return false">
-        <div class="ai-head"><strong id="ai-master-title">✦ Tulis saja, dibantu lokal</strong><span class="ai-meta" id="ai-master-meta">tulis bebas, cek lagi, baru simpan</span></div>
+        <div class="ai-head"><strong id="ai-master-title">✦ Tulis saja, mengecek AI…</strong><span class="ai-meta" id="ai-master-meta">tulis bebas, cek lagi, baru simpan</span></div>
         <div class="ai-row"><input id="ai-master-input" placeholder="Contoh: Kopi Susu 18000" autocomplete="off">
         <button class="btn primary" type="submit">Bantu isi</button></div>
       </form>
@@ -109,7 +109,7 @@
               <label class="btn photo-btn">Pilih foto<input id="m-photo" type="file" accept="image/*" hidden></label>
               <button type="button" class="btn" id="m-photo-remove" hidden>Hapus</button>
             </div>
-            <p class="hint">Pilih dari galeri atau kamera. Foto otomatis dirapikan dan disimpan di browser ini.</p>
+            <p class="hint">Pilih dari galeri atau kamera. Foto otomatis dikecilkan lalu ikut tersinkron ke perangkat lain.</p>
           </div>
           <input id="master-photo-file" type="file" accept="image/*" hidden>
           <button type="button" class="linklike" id="m-details-btn" aria-expanded="false">Isi tambahan</button>
@@ -136,10 +136,11 @@
         <p class="eyebrow">PESANAN BARU</p>
         <h1 class="headline">Pilih menu, cek, lalu bayar.</h1>
         <form id="ai-tx-form" class="panel ai-panel" onsubmit="return false">
-          <div class="ai-head"><strong id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal</strong><span class="ai-meta" id="ai-tx-meta">ketik atau bicara, cek dulu sebelum bayar</span></div>
+          <div class="ai-head"><strong id="ai-tx-title">✦ Tulis atau ucapkan pesanan, mengecek AI…</strong><span class="ai-meta" id="ai-tx-meta">ketik atau bicara, cek dulu sebelum bayar</span></div>
           <div class="ai-row"><textarea id="ai-tx-input" rows="2" placeholder="Contoh: 2 kopi susu, 1 croissant buat Bu Rina" autocomplete="off" aria-label="Tulis pesanan"></textarea>
           <button class="btn voice-btn" type="button" id="ai-voice-btn" aria-pressed="false" aria-label="Isi pesanan pakai suara"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg><span id="ai-voice-label">Suara</span></button>
-          <button class="btn primary" type="submit">Isi pesanan</button></div>
+          <button class="btn primary" type="submit">Isi pesanan</button>
+          <button class="btn" type="button" id="ai-tx-cancel" hidden>Batalkan</button></div>
           <p class="hint" id="ai-tx-note">Ketik atau tekan Suara lalu bicara. Cek dulu sebelum tekan Bayar.</p>
           <div id="ai-ambiguity" class="ai-ambiguity" hidden></div>
         </form>
@@ -180,9 +181,9 @@
       <aside class="ticket" id="ticket" aria-label="Pesanan saat ini">
         <div class="ticket-head">
           <div><strong>Pesanan saat ini</strong><small class="mono" id="draft-meta" hidden></small></div>
-          <span class="badge amber" id="draft-badge">● Belum dibayar</span>
+          <span class="badge amber" id="draft-badge" hidden>● Belum dibayar</span>
         </div>
-        <p class="ticket-cust" id="ticket-cust">Pelanggan umum</p>
+        <p class="ticket-cust" id="ticket-cust" hidden>Pelanggan umum</p>
         <div id="ticket-items" aria-live="polite"></div>
         <div class="ticket-empty" id="ticket-empty"><strong>Keranjang masih kosong</strong><small>Pilih Menu favorit atau ketik nama menu untuk mulai.</small></div>
         <div class="dashed" aria-hidden="true"></div>
@@ -217,6 +218,7 @@
       <div class="report-head">
         <h1 class="headline" id="report-title">Bulan ini</h1>
         <div class="export-pill">
+          <button class="btn btn-secondary" id="report-refresh" type="button">Perbarui data</button>
           <button class="btn btn-secondary" id="export-csv">Unduh CSV</button>
         </div>
       </div>
@@ -233,7 +235,7 @@
       </form>
       <p class="muted" id="report-summary" aria-live="polite"></p>
       <div class="panel ai-panel">
-        <div class="ai-head"><span class="ai-insight-icon" aria-hidden="true">✦</span><strong id="ai-insight-title">Ringkasan otomatis</strong><span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span><span class="ai-meta" id="ai-insight-meta">berdasarkan periode ini</span>
+        <div class="ai-head"><span class="ai-insight-icon" aria-hidden="true">✦</span><strong id="ai-insight-title">Ringkasan otomatis</strong><span class="mode-badge" id="ai-insight-mode">Mengecek AI…</span><span class="ai-meta" id="ai-insight-meta">berdasarkan periode ini</span>
         <button class="btn" id="ai-insight-btn" type="button">Lihat ringkasan</button></div>
         <div id="ai-insight-list" class="insight-list"><p class="hint">Tekan Lihat ringkasan untuk membaca penjualan pada periode ini.</p></div>
       </div>
@@ -303,6 +305,7 @@
 <script src="assets/items-data.js"></script>
 <script src="assets/app.js"></script>
 <script src="assets/local-parser.js"></script>
+<script src="assets/voice-core.js"></script>
 <script src="assets/ai.js"></script>
 <script src="assets/pwa.js"></script>
 </body>

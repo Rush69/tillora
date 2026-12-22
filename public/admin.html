@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tillora Super Admin — Data pegawai &amp; laporan keuangan</title>
+<meta name="description" content="Halaman Super Admin Tillora: khusus pemilik untuk mengatur kasir/PIN dan melihat laporan keuangan. Terpisah dari halaman kasir.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#10281D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/logo-t.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<header class="admin-top">
+  <div class="brand"><img src="assets/logo-t.svg" alt=""><div><strong>Tillora</strong><small>SUPER ADMIN</small></div></div>
+  <span class="badge">Khusus pemilik</span>
+</header>
+
+<main>
+  <p class="eyebrow">HALAMAN TERPISAH DARI KASIR</p>
+  <h1>Data pegawai &amp; laporan keuangan.</h1>
+  <p class="muted">Di sini pemilik mengatur akun kasir/PIN dan melihat laporan keuangan toko. Kasir biasa tidak bisa mengubah apa pun dan tidak bisa membuka laporan di halaman ini.</p>
+
+  <section id="admin-login" class="card" aria-label="Masuk Super Admin" hidden>
+    <h2>Masuk sebagai pemilik</h2>
+    <p class="hint" id="admin-login-hint">Masuk pakai nama + PIN pemilik sendiri.</p>
+    <form id="admin-login-form" autocomplete="off">
+      <label>Nama pemilik<input id="admin-user" name="tillora-owner-name-x" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Nama" value="" required></label>
+      <label>PIN<span class="pin-wrap"><input id="admin-pass" name="tillora-owner-pin-x" type="password" autocomplete="one-time-code" value="" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="PIN" required><button type="button" class="pin-toggle" data-pin-toggle="admin-pass" aria-label="Tampilkan PIN">Lihat</button></span></label>
+      <p class="field-error" id="admin-login-error" role="alert" hidden></p>
+      <button class="btn primary big" type="submit">Masuk Super Admin</button>
+    </form>
+  </section>
+
+  <section id="admin-panel" hidden aria-label="Super Admin">
+    <div class="card session-card">
+      <div><span class="hint">Masuk sebagai</span><strong id="admin-session-user">—</strong><span class="role" id="admin-session-role"></span></div>
+      <button type="button" class="btn" id="admin-logout">Keluar</button>
+    </div>
+
+    <nav class="admin-nav" id="admin-nav" aria-label="Menu Super Admin" hidden>
+      <a href="#data-pegawai" data-admin-tab="data" aria-current="page">Data pegawai</a>
+      <a href="#laporan-keuangan" data-admin-tab="laporan">Laporan keuangan</a>
+    </nav>
+
+    <div class="card" id="admin-loading" role="status" aria-live="polite" hidden>
+      <p class="muted">Memuat data pegawai…</p>
+    </div>
+
+    <div class="card" id="admin-denied" hidden>
+      <h2 id="admin-denied-title">Akun ini bukan pemilik</h2>
+      <p class="muted">Data pegawai dan laporan keuangan hanya untuk pemilik. Keluar, lalu masuk lagi pakai akun Pemilik.</p>
+    </div>
+
+    <form id="cashier-form" class="card" autocomplete="off" hidden>
+      <p class="eyebrow">DATA PEGAWAI</p>
+      <h2 id="data-pegawai">PIN per kasir</h2>
+      <p class="hint" id="cashier-hint">Tiap kasir masuk pakai nama + PIN sendiri (6–32 huruf/angka/@).</p>
+      <p class="hint cashier-summary" id="cashier-summary"></p>
+      <div id="cashier-list" aria-live="polite"></div>
+      <p class="notice" id="cashier-notice" role="status" hidden></p>
+      <div id="cashier-fields">
+        <label>Nama kasir<input id="cashier-name" placeholder="Contoh: Dewi" autocomplete="off"></label>
+        <label>PIN baru (6–32 huruf/angka/@)<span class="pin-wrap"><input id="cashier-pin" type="password" value="" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Minimal 6 karakter"><button type="button" class="pin-toggle" data-pin-toggle="cashier-pin" aria-label="Tampilkan PIN baru">Lihat</button></span></label>
+        <label>Ulangi PIN baru<input id="cashier-pin2" type="password" value="" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ketik PIN yang sama lagi"></label>
+        <label>PIN pemilik saat ini (hanya untuk ubah/hapus pemilik)<input id="cashier-current-pin" type="password" value="" autocomplete="current-password" data-lpignore="true" data-1p-ignore="true" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Konfirmasi PIN pemilik"></label>
+        <label>Peran
+          <select id="cashier-role"><option value="cashier">Kasir</option><option value="owner">Pemilik / Super Admin</option></select></label>
+        <p class="hint role-hint">Kasir hanya bisa input pesanan. Pemilik / Super Admin dapat mengatur PIN, membuka laporan keuangan, dan membatalkan struk.</p>
+        <p class="field-error" id="cashier-error" role="alert" hidden></p>
+        <button class="btn primary big" type="submit" id="cashier-save">Simpan kasir</button>
+        <p class="hint">Ganti PIN: tekan tombol Ganti PIN pada nama pegawai, lalu isi PIN baru dua kali. PIN tidak pernah ditampilkan lagi sesudah disimpan.</p>
+        <button class="btn big" type="button" id="unlock-login">Buka kunci login</button>
+        <p class="hint">Kalau kasir terkunci karena PIN salah berkali-kali (atau orang lain di Wi-Fi yang sama iseng), pemilik bisa membuka semua kunci login dari sini. PIN kasir tidak berubah.</p>
+      </div>
+    </form>
+
+    <section class="card" id="report-card" aria-label="Laporan keuangan" hidden>
+      <p class="eyebrow">LAPORAN KEUANGAN</p>
+      <h2 id="laporan-keuangan">Omzet &amp; penjualan</h2>
+      <p class="hint">Angka dari data bersama server (WIB). Struk batal tidak masuk omzet. Transaksi lokal yang belum sinkron tidak masuk laporan ini.</p>
+      <div class="chips" role="group" aria-label="Periode laporan">
+        <button type="button" class="chip" data-report-preset="today">Hari ini</button>
+        <button type="button" class="chip" data-report-preset="week">7 hari</button>
+        <button type="button" class="chip on" data-report-preset="month">Bulan ini</button>
+        <button type="button" class="chip" data-report-preset="custom">Tanggal pilihan</button>
+      </div>
+      <form id="report-custom" class="report-custom" hidden>
+        <label>Dari<input type="date" id="report-from" required></label>
+        <label>Sampai<input type="date" id="report-to" required></label>
+        <button type="submit" class="btn primary">Tampilkan</button>
+      </form>
+      <p class="hint" id="report-period" aria-live="polite"></p>
+      <div id="report-body" aria-live="polite"><p class="hint">Memuat laporan…</p></div>
+      <form id="copilot-form" class="copilot" aria-label="Owner Copilot">
+        <p class="eyebrow" id="copilot-eyebrow">OWNER COPILOT</p>
+        <h3>Tanya soal penjualan &amp; stok</h3>
+        <p class="hint">Jawaban read-only dari data periode di atas. AI menalar, angka selalu dari data toko — AI tidak bisa mengubah apa pun.</p>
+        <div class="chips copilot-chips">
+          <button type="button" class="chip" data-copilot-q="Menu apa yang paling laris dan stok apa yang harus direstok?">Menu laris &amp; restok</button>
+          <button type="button" class="chip" data-copilot-q="Bagaimana omzet dan rata-rata pesanan periode ini?">Omzet periode ini</button>
+          <button type="button" class="chip" data-copilot-q="Kasir mana yang paling banyak menjual?">Per kasir</button>
+          <button type="button" class="chip" data-copilot-q="Pembayaran lebih banyak QRIS atau tunai?">QRIS vs tunai</button>
+        </div>
+        <label>Pertanyaan<textarea id="copilot-q" rows="2" placeholder="Contoh: stok apa yang kritis?" autocomplete="off" maxlength="500"></textarea></label>
+        <button type="submit" class="btn primary big" id="copilot-send">Tanya Copilot</button>
+        <div id="copilot-answer" aria-live="polite"></div>
+      </form>
+      <div class="report-actions">
+        <button type="button" class="btn" id="report-refresh">Perbarui</button>
+        <a class="btn" id="report-csv" href="#" download>Unduh CSV</a>
+      </div>
+    </section>
+  </section>
+
+  <p class="back"><a href="./">← Kembali ke halaman kasir</a></p>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="assets/admin.js"></script>
+</body>
+</html>
