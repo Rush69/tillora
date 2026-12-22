@@ -3,15 +3,19 @@
    Aman untuk data: /api/* dan request non-GET tidak pernah masuk cache.
    Navigasi + kode aplikasi network-first supaya deploy baru tidak basi;
    cache hanya cadangan saat offline. Ikon/gambar cache-first. */
-const CACHE = "tillora-pwa-v21";
+const CACHE = "tillora-pwa-v65";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./admin.html",
+  "./assets/admin.css",
+  "./assets/admin.js",
   "./manifest.webmanifest",
   "./assets/styles.css",
   "./assets/items-data.js",
   "./assets/app.js",
   "./assets/local-parser.js",
+  "./assets/voice-core.js",
   "./assets/ai.js",
   "./assets/pwa.js",
   "./assets/logo-t.svg",
@@ -49,8 +53,16 @@ function isImageRequest(request, url) {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone());
+    /* no-cache: shell HTML selalu revalidasi ke server supaya salinan
+       lama tanpa CSP/security headers tidak pernah dipakai lagi. */
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response && response.ok) {
+      const isHtml = (response.headers.get("content-type") || "")
+        .includes("text/html");
+      const hasCsp = !!response.headers.get("content-security-policy");
+      /* HTML tanpa CSP (mis. dari cache CDN lama) tidak disimpan. */
+      if (!isHtml || hasCsp) cache.put(request, response.clone());
+    }
     return response;
   } catch (error) {
     const cached = await cache.match(request, { ignoreSearch: true });
@@ -85,7 +97,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirst(request, "./index.html"));
+    event.respondWith(networkFirst(request,
+      /\/(admin|super-admin)(\.html)?\/?$/.test(url.pathname)
+        ? "./admin.html" : "./index.html"));
     return;
   }
   if (isImageRequest(request, url)) {
