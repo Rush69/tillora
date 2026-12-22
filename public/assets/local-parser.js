@@ -7,7 +7,13 @@
    Output draft saja; manusia tetap approve sebelum bayar/simpan final. */
 
 const WORD_NUM = { satu:1, dua:2, tiga:3, empat:4, lima:5, enam:6, tujuh:7, delapan:8, sembilan:9, sepuluh:10, se:1 };
-const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+/* Ejaan suara Indonesia: "kroisan" (hasil transkrip) = croissant.
+   Tanpa ini parser/AI menandai menu yang sudah masuk keranjang
+   sebagai "belum ada di Data" (bug HP Rico 22 Des). */
+const WORD_ALIAS = { kroisan:"croissant", kroasan:"croissant",
+  croisan:"croissant", kroissant:"croissant", croisant:"croissant", croissants:"croissant" };
+const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()
+  .split(" ").map(w=>WORD_ALIAS[w]||w).join(" ");
 
 /* Sapaan pelanggan: "Bu Rina" harus ketemu "Ibu Rina", "Pak Dedi" = "Bapak Dedi".
    Tanpa ini AI membuang nama pelanggan diam-diam dan diskon member hilang. */
@@ -19,7 +25,8 @@ function coreName(s){
   return canonName(s).split(" ").filter(w=>!Object.values(HONORIFIC).includes(w)).join(" ");
 }
 function matchCustomer(raw, customers){
-  const text = " " + canonName(raw) + " ";
+  const target = extractCustomerName(raw) || raw;
+  const text = " " + canonName(target) + " ";
   for(const c of customers||[]){
     const full = canonName(c.name), core = coreName(c.name);
     if(full && text.includes(" "+full+" ")) return c;
@@ -30,17 +37,31 @@ function matchCustomer(raw, customers){
   return null;
 }
 function extractCustomerName(raw){
-  const m = String(raw||"").match(/\b(?:untuk|buat|atas nama)\s+(.+?)\s*$/i);
+  const m = String(raw||"").match(/\b(?:untuk|buat|atas nama)\s+(.+?)(?=\s+(?:\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+[a-z]|\s*$)/i);
   if(!m) return null;
   const name = m[1].replace(/[.!?,;]+$/,"").trim();
   return name || null;
 }
 
+/* Kata pengisi pesanan yang boleh menyertai nama menu tanpa
+   mengubah menu yang dimaksud. Kata benda asing (donat, nasi)
+   TIDAK di sini: "donat cokelat" bukan Cokelat Panas. */
+const FILLER_WORDS = new Set(["es","hangat","manis","extra","tambah",
+  "lagi","ya","dong","tolong","minta","pesan","order","beli","x",
+  "pcs","buah","gelas","porsi","panas","dingin","gula","less","sugar",
+  "ice","normal","large","regular"]);
 function matchProduct(segment, products){
   const seg = " " + norm(segment) + " ";
+  const segWords = norm(segment).split(" ").filter(w=>w.length>2);
   let best = null, bestScore = 0;
   for(const p of products||[]){
     const name = norm(p.name), code = norm(p.code||p.id);
+    /* Semua kata bermakna di kalimat harus bagian nama menu/kode
+       atau kata pengisi; satu kata benda asing = menu lain yang
+       belum ada di Data, jangan ditebak ke menu mirip sebagian. */
+    const nameWords = new Set([...name.split(" "), ...code.split(" ")]);
+    if(segWords.some(w=>!nameWords.has(w) && !FILLER_WORDS.has(w)))
+      continue;
     let score = 0;
     if(code && seg.includes(" "+code+" ")) score += 10;
     for(const w of name.split(" ")){ if(w.length>2 && seg.includes(" "+w+" ")) score += w.length; }
@@ -76,7 +97,10 @@ function parseTransaction(text, catalog){
   const customerName = extractCustomerName(raw);
   const customer = matchCustomer(raw, customers);
   // buang frasa pelanggan: "untuk X" / "buat X" / "atas nama X"
-  let body = raw.replace(/\b(untuk|buat|atas nama)\s+.+$/i, "").trim();
+  let body = customerName
+    ? raw.replace(new RegExp("\\b(?:untuk|buat|atas nama)\\s+" +
+        customerName.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")," ").trim()
+    : raw;
   if(customer) body = body.replace(new RegExp(customer.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i")," ");
   // segmen: pisah koma / "dan" / "lalu" / "+"
   const segments = body.split(/,|\+|\bdan\b|\blalu\b/i).map(s=>s.trim()).filter(Boolean);
@@ -105,12 +129,16 @@ function parseTransaction(text, catalog){
       let qty = m[1] ? (WORD_NUM[m[1]] ?? parseInt(m[1],10)) : 1;
       const tail = m[3];
       // coba potong tail di angka berikutnya untuk item berikutnya
-      const nextQty = tail.search(/\s(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+[a-z]/);
+      let nextQty = tail.search(/\s(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+[a-z]/);
+      /* "kopi susu dua gelas": qty+satuan di belakang adalah qty
+         item ini, bukan awal item berikutnya. */
+      if(nextQty > 0 && /^\s*(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)\s+(x|pcs|buah|gelas|porsi)\s*$/.test(tail.slice(nextQty)))
+        nextQty = -1;
       let chunk = nextQty > 0 ? tail.slice(0,nextQty) : tail;
       /* Qty di belakang nama juga sah: "kopi susu 2 maya",
          "cinnamon roll 3" — jangan diam-diam jadi qty 1. */
       if(!m[1]){
-        const tq = norm(chunk).match(/^(.+?)\s+(?:x\s*)?(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)$/);
+        const tq = norm(chunk).match(/^(.+?)\s+(?:x\s*)?(\d+|satu|dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh)(?:\s+(?:x|pcs|buah|gelas|porsi))?$/);
         if(tq){ chunk = tq[1]; qty = WORD_NUM[tq[2]] ?? parseInt(tq[2],10); }
       }
       if(norm(chunk)==="roti"){
@@ -125,10 +153,16 @@ function parseTransaction(text, catalog){
       }
       const p = norm(chunk)==="susu" ? (susuProduct(products) || matchProduct(chunk, products))
         : matchProduct(chunk, products);
-      if(!p) break;
+      if(!p){
+        if(norm(chunk)) unknown.push(chunk.trim() + (qty > 1 ? " " + qty : ""));
+        matchedAny = true;
+        rest = nextQty > 0 ? " " + tail.slice(nextQty+1) + " " : "";
+        continue;
+      }
       pushItem(p, qty); matchedAny = true;
       rest = nextQty > 0 ? " " + tail.slice(nextQty+1) + " " : "";
     }
+    if(guard >= 8 && rest.trim()) unknown.push(rest.trim());
     if(!matchedAny && seg) unknown.push(seg);
   }
   const notes = [];
@@ -220,7 +254,9 @@ function localInsight(data){
   if(lowStock.length) insights.push({
     title:"Stok mulai habis",
     body: lowStock.map(p=>`${p.name} sisa ${p.stock}${p.stock<=3?" (kritis)":" (menipis)"}`).join(", ")
-      +". Siapkan stok lagi sebelum kehabisan." });
+      +(lowStock.some(p=>p.stock===0)
+        ? ". Ada yang sudah habis \u2014 restok sekarang, menu itu tidak bisa dijual."
+        : ". Siapkan stok lagi sebelum kehabisan.")});
   else insights.push({ title:"Stok mulai habis", body:"Di data contoh ini belum ada stok yang menipis." });
   /* Jangkar promo: menu laris yang stoknya masih aman (>5) kalau ada;
      pendamping: menu lain yang juga laku dan stoknya aman (>=10),
@@ -266,6 +302,6 @@ function localInsight(data){
     insights };
 }
 
-(function(g){ const api={ parseTransaction, parseMaster, localInsight, norm };
+(function(g){ const api={ parseTransaction, parseMaster, localInsight, norm, matchProduct };
   if(typeof module!=="undefined" && module.exports) module.exports=api;
   g.TilloraLocalParser=api; })(typeof window!=="undefined"?window:globalThis);

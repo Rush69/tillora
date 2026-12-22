@@ -2,13 +2,15 @@
 /* AI Copilot — draft & insight saja. Bayar/simpan final = manusia. */
 const $ai = s => document.querySelector(s);
 function aiMetaText(d){
-  /* Label jujur: fallback disebut fallback, bukan istilah samar yang
-     menyiratkan AI live. */
-  const mode = d.mode === "nebius-live" ? "AI Nebius tersambung"
-    : d.mode === "gemini-live" ? "AI Gemini tersambung"
-    : currentAiProvider ? "AI "+currentAiProvider+" tersambung · dicek lokal"
-    : "Bantuan lokal dipakai · AI server belum berhasil";
-  return mode;
+  /* Meta kecil = provider parse TERAKHIR saja, bukan provider utama:
+     label "tersambung" terbaca seolah itu provider utama,
+     padahal heading/badge health tetap Nebius dan Gemini hanya
+     cadangan sesaat. Fallback lokal disebut lokal, jujur. */
+  const base = d.mode === "nebius-live" ? "Parse terakhir: Nebius"
+    : d.mode === "gemini-live" ? "Parse terakhir: Gemini (cadangan)"
+    : currentAiProvider ? "Parse terakhir: lokal (AI "+currentAiProvider+" lagi tidak berhasil)"
+    : "Parse terakhir: lokal \u00b7 AI server belum berhasil";
+  return base + (Number.isFinite(d.latencyMs) && d.latencyMs>0 ? " \u00b7 "+Math.round(d.latencyMs)+" ms" : "");
 }
 /* Path relatif: jalan di root Vercel maupun subpath GitHub Pages (/tillora/). */
 function apiUrl(path){ return path.replace(/^\//,""); }
@@ -25,26 +27,76 @@ function staticFallback(path, body){
   return Object.assign(d, { mode:"static-fallback", model:"AI di browser",
     latencyMs: Math.max(1, Math.round(performance.now()-started)), needsApproval:true });
 }
-async function aiPost(path, body){
+const AI_FETCH_TIMEOUT_MS = 8000;
+/* Timeout klien 8 dtk untuk parse/insight/transcribe: server lambat
+   tidak menggantung kasir. Batal manual kasir tetap AbortError
+   (tidak fallback diam-diam); timeout jadi TimeoutError lalu
+   aiPost jatuh ke bantuan lokal berlabel jujur. */
+async function aiFetch(url, options, externalSignal, timeoutMs=AI_FETCH_TIMEOUT_MS){
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  if(!ctrl) return fetch(url, { ...options, signal: externalSignal });
+  let timedOut = false;
+  const onAbort = () => ctrl.abort();
+  if(externalSignal){
+    if(externalSignal.aborted) ctrl.abort();
+    else externalSignal.addEventListener("abort", onAbort, { once:true });
+  }
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
   try{
-    const res = await fetch(apiUrl(path), { method:"POST", cache:"no-store",
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  }catch(e){
+    if(timedOut && !(externalSignal && externalSignal.aborted)){
+      const err = new Error("AI server kelamaan menjawab (8 detik), pakai bantuan lokal dulu ya.");
+      err.name = "TimeoutError"; throw err;
+    }
+    throw e;
+  }finally{
+    clearTimeout(timer);
+    if(externalSignal) externalSignal.removeEventListener("abort", onAbort);
+  }
+}
+async function aiPost(path, body, signal){
+  try{
+    const res = await aiFetch(apiUrl(path), { method:"POST", cache:"no-store",
       credentials:"same-origin", headers:{"content-type":"application/json"},
-      body: JSON.stringify(body) });
+      body: JSON.stringify(body) }, signal);
     if(!res.ok) throw new Error("layanan AI lagi bermasalah");
     const d = await res.json();
     if(!d || typeof d !== "object" || !("mode" in d)) throw new Error("jawaban AI tidak bisa dibaca");
     return d;
   }catch(e){
+    /* Kasir menekan Batalkan: bukan kegagalan, jangan diam-diam
+       mengisi pesanan dari bantuan di browser. */
+    if(e && e.name === "AbortError") throw e;
     /* GitHub Pages/static: tidak ada /api — fallback parser browser, label jujur. */
     return staticFallback(path, body);
   }
 }
 let currentAiProvider=null;
+let aiProviderKnown=false; /* belum health = netral mengecek, bukan lokal */
+/* Provider transkrip suara TERPISAH dari provider parse/health:
+   Nebius tidak punya rute audio, transkrip bisa Gemini — itu tidak
+   boleh membalik heading/badge provider utama. */
+let lastVoiceProvider=null;
+const AI_WORD_ALIAS={kroisan:"croissant",kroasan:"croissant",croisan:"croissant",kroissant:"croissant",croisant:"croissant",croissants:"croissant"};
+function aiNormWords(x){return String(x||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean).map(w=>AI_WORD_ALIAS[w]||w);}
+function unknownOutsideCart(unknown, items){
+  const qty=new Set(["satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan","sepuluh","se","x","pcs","buah","gelas","porsi"]);
+  return (unknown||[]).filter(u=>{
+    const core=aiNormWords(u).filter(w=>!qty.has(w)&&!/^\d+$/.test(w));
+    if(!core.length) return false;
+    return !(items||[]).some(i=>{
+      const name=aiNormWords(i.name);
+      return core.some(w=>w.length>2&&name.includes(w));
+    });
+  });
+}
 function aiTxNoteText(provider=currentAiProvider){
   return "Ketik atau tekan Suara lalu bicara. "+(provider?"AI "+provider:"Bantuan lokal")+" cuma bantu isi, cek dulu sebelum tekan Bayar.";
 }
 window.TilloraAiTxNoteText=()=>aiTxNoteText();
 function setAiHeadings(provider){
+  aiProviderKnown=true;
   currentAiProvider=provider||null;
   const tx=$ai("#ai-tx-title"),master=$ai("#ai-master-title"),insight=$ai("#ai-insight-title"),mode=$ai("#ai-insight-mode"),note=$ai("#ai-tx-note");
   /* Note bawaan mengikuti provider nyata (Gemini live jangan disebut
@@ -73,7 +125,7 @@ async function refreshAiMode(attempt=0){
        terbaca seolah seluruh app lokal. */
     el.textContent = provider ? "✦ AI "+provider+" tersambung"
       : (h.pinConfigured && h.dbConfigured)
-        ? "✦ Bantuan lokal · data tersinkron di semua perangkat"
+        ? "✦ Bantuan lokal · data bersama di server"
         : "✦ Bantuan lokal · AI belum tersambung";
     el.classList.toggle("live", !!provider); setAiHeadings(provider);
   }catch{
@@ -90,25 +142,30 @@ async function refreshAiMode(attempt=0){
 }
 refreshAiMode();
 
-/* Input suara pesanan: MediaRecorder (bukan Web Speech API — di HP Rico
-   SpeechRecognition nyangkut "Mendengarkan…" tanpa hasil).
-   Tombol Suara = mulai rekam, ketuk Berhenti = selesai, rekaman dikirim
-   ke /api/ai/transcribe (server Nebius/Gemini bila key terpasang).
-   Tanpa key / transkrip gagal: pesan jujur, kasir tetap ketik manual.
-   Hasil transkrip hanya masuk kolom AI; kasir cek, lalu Isi pesanan. */
+/* Input suara pesanan v42: UTAMA Web Speech API perangkat (id-ID,
+   interim tampil live di kolom AI). Gagal/tidak didukung/no-speech
+   sekali -> cadangan MediaRecorder -> /api/ai/transcribe (Gemini;
+   Nebius tidak punya rute audio). Parse tetap Nebius.
+   Hasil transkrip hanya teks editable; kasir cek, lalu Isi pesanan.
+   Tidak pernah auto-submit/bayar. */
 const voiceBtn = $ai("#ai-voice-btn");
-let voiceState = "idle"; /* idle | recording | sending */
+let voiceState = "idle"; /* idle | listening | recording | sending */
+let voiceSession = null, voiceFallbackTried = false;
+const VoiceCore = window.TilloraVoiceCore || null;
 let mediaRecorder = null, mediaStream = null, voiceChunks = [];
 let voiceStartedAt = 0, voiceTick = null, voiceAutoStop = null;
 const VOICE_MAX_MS = 20000;
 function voiceUi(state, noteText){
   const note = $ai("#ai-tx-note"), label = $ai("#ai-voice-label");
   voiceState = state;
-  voiceBtn.classList.toggle("listening", state === "recording");
+  voiceBtn.classList.toggle("listening", state === "recording" || state === "listening");
   voiceBtn.classList.toggle("sending", state === "sending");
   voiceBtn.disabled = state === "sending";
-  voiceBtn.setAttribute("aria-pressed", state === "recording" ? "true" : "false");
-  if(state === "recording"){
+  voiceBtn.setAttribute("aria-pressed", (state === "recording" || state === "listening") ? "true" : "false");
+  if(state === "listening"){
+    label.textContent = "● Berhenti 0:00";
+    voiceBtn.setAttribute("aria-label","Berhenti mendengarkan");
+  } else if(state === "recording"){
     label.textContent = "● Berhenti 0:00";
     voiceBtn.setAttribute("aria-label","Berhenti merekam");
   } else if(state === "sending"){
@@ -139,13 +196,16 @@ async function voiceSend(blob, mimeType){
   voiceUi("sending", "Rekaman selesai, lagi ditranskrip server…");
   try{
     const audioBase64 = await blobToBase64(blob);
-    const res = await fetch(apiUrl("/api/ai/transcribe"), { method:"POST", cache:"no-store",
+    const res = await aiFetch(apiUrl("/api/ai/transcribe"), { method:"POST", cache:"no-store",
       credentials:"same-origin", headers:{"content-type":"application/json"},
       body: JSON.stringify({ audioBase64, mimeType }) });
     const d = res.ok ? await res.json().catch(()=>null) : null;
     if(d && d.ok && d.text){
       input.value = d.text;
-      voiceUi("idle", d.note || "Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan.");
+      lastVoiceProvider = d.provider || (d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":null);
+      /* Label jujur terpisah; heading/badge tetap provider health. */
+      voiceUi("idle", VoiceCore ? VoiceCore.transcriptLabel(lastVoiceProvider, currentAiProvider)
+        : "Transkrip suara: "+(lastVoiceProvider||"server")+". Cek dulu, lalu tekan Isi pesanan.");
       input.focus();
     } else {
       voiceUi("idle", (d && d.note) ||
@@ -157,7 +217,7 @@ async function voiceSend(blob, mimeType){
     input.focus();
   }
 }
-async function voiceStart(){
+async function voiceStartServer(){
   const input = $ai("#ai-tx-input");
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder){
     voiceUi("idle", "Browser ini belum mendukung rekam suara. Ketik pesanan saja ya.");
@@ -230,8 +290,70 @@ async function voiceStart(){
     voiceUi("idle", "Rekam suara belum bisa dimulai. Ketik pesanan saja ya.");
   }
 }
+function voiceStartBrowser(Recognition){
+  const input = $ai("#ai-tx-input");
+  voiceSession = VoiceCore.createSession({
+    Recognition, timeoutMs: VOICE_MAX_MS,
+    onInterim: text => { input.value = text; },
+    onFinal: text => {
+      voiceSession = null;
+      input.value = text;
+      lastVoiceProvider = "perangkat ini";
+      voiceUi("idle", VoiceCore.transcriptLabel(lastVoiceProvider, currentAiProvider));
+      input.focus();
+    },
+    onError: info => {
+      voiceSession = null;
+      if(info.kind === "denied"){
+        voiceUi("idle", "Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini, atau ketik pesanan saja ya.");
+        input.focus(); return;
+      }
+      if(info.kind === "aborted"){ voiceUi("idle"); input.focus(); return; }
+      /* Gagal sekali di perangkat -> cadangan rekam server (Gemini). */
+      if(info.fallback && !voiceFallbackTried){
+        voiceFallbackTried = true;
+        voiceUi("idle", "Transkrip perangkat belum berhasil, coba rekam untuk server cadangan…");
+        voiceStartServer(); return;
+      }
+      voiceUi("idle", "Suara belum tertangkap. Coba lagi lebih dekat, atau ketik pesanan saja ya.");
+      input.focus();
+    }
+  });
+  voiceStartedAt = Date.now();
+  voiceUi("listening", "● Mendengarkan di perangkat ini… bicara pesananmu, contoh: dua kopi susu, satu croissant. Ketuk Berhenti kalau selesai.");
+  voiceTick = setInterval(()=>{
+    const sec = Math.floor((Date.now()-voiceStartedAt)/1000);
+    const label = $ai("#ai-voice-label");
+    if(label && voiceState === "listening")
+      label.textContent = `● Berhenti 0:${String(sec).padStart(2,"0")}`;
+  }, 250);
+  const origCleanup = () => { clearInterval(voiceTick); voiceTick = null; };
+  const started = voiceSession.start();
+  if(!started){ origCleanup(); }
+  /* Tick dibersihkan saat sesi selesai lewat voiceUi idle di callback:
+     interval memeriksa state, jadi berhenti sendiri di idle. */
+  const watcher = setInterval(()=>{
+    if(voiceState !== "listening"){ clearInterval(voiceTick); voiceTick = null; clearInterval(watcher); }
+  }, 300);
+}
+function voiceStart(){
+  voiceFallbackTried = false;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const engine = VoiceCore ? VoiceCore.pickEngine({
+    hasSpeech: !!Recognition,
+    hasRecorder: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)
+  }) : (Recognition ? "browser" : "server");
+  if(engine === "browser" && VoiceCore) return voiceStartBrowser(Recognition);
+  if(engine === "server") return voiceStartServer();
+  voiceUi("idle", "Browser ini belum mendukung suara. Ketik pesanan saja ya.");
+  $ai("#ai-tx-input").focus();
+}
 if(voiceBtn) voiceBtn.onclick = () => {
   if(voiceState === "sending") return;
+  if(voiceState === "listening"){
+    if(voiceSession) voiceSession.stop();
+    return;
+  }
   if(voiceState === "recording"){
     if(mediaRecorder && mediaRecorder.state !== "inactive"){
       try{ mediaRecorder.stop(); }catch{ voiceCleanup(); voiceUi("idle"); }
@@ -290,6 +412,52 @@ function renderAmbiguity(ambiguities){
     if(!rest.length) $ai("#pay-btn").focus();
   });
 }
+
+/* v44 local-first: kalimat yang bantuan lokal yakin penuh (semua item
+   ketemu, tidak ambigu/asing/habis/cap, pelanggan ketemu atau tidak
+   disebut) diisi INSTAN <300ms; Provider AI aktual tetap dipanggil di latar untuk
+   verifikasi. Provider beda pendapat = saran cek, keranjang TIDAK diubah
+   diam-diam sesudah kasir meninjau. Ragu = Nebius-first seperti biasa. */
+function localConfident(text){
+  const P=window.TilloraLocalParser; if(!P) return null;
+  let d; try{ d=P.parseTransaction(text,{products:TL.S.products,customers:TL.S.customers}); }catch{ return null; }
+  if(!d.items||!d.items.length) return null;
+  if((d.unknown||[]).length||(d.ambiguities||[]).length||
+     (d.outOfStock||[]).length||(d.capped||[]).length) return null;
+  if(d.customerName&&!d.customer) return null;
+  for(const i of d.items){
+    const prod=TL.S.products.find(x=>x.code===i.code);
+    if(!prod||i.qty>(prod.stock??0)) return null;
+  }
+  return d;
+}
+function providerLabelFromMode(d){
+  return d && d.mode === "nebius-live" ? "Nebius"
+    : d && d.mode === "gemini-live" ? "Gemini" : null;
+}
+function verifyInBackground(text, local, meta, note){
+  const snapshot=JSON.stringify(TL.S.draft.items.map(i=>[i.code,i.qty]));
+  aiPost("/api/ai/parse-transaction",
+    { text, products: TL.S.products.map(p=>({code:p.code,name:p.name,price:p.price,stock:p.stock,type:p.type})),
+      customers: TL.S.customers.map(c=>({id:c.id,name:c.name,type:c.type})) })
+  .then(d=>{
+    refreshAiMode();
+    const same=JSON.stringify((d.items||[]).map(i=>[i.code,i.qty]).sort())===
+               JSON.stringify(local.items.map(i=>[i.code,i.qty]).sort()) &&
+               ((d.customer&&d.customer.id)||null)===((local.customer&&local.customer.id)||null);
+    meta.textContent=aiMetaText(d)+" · terisi instan lokal"+
+      (lastVoiceProvider?" · Transkrip suara: "+lastVoiceProvider:"");
+    if(!same && JSON.stringify(TL.S.draft.items.map(i=>[i.code,i.qty]))===snapshot){
+      const saran=(d.items||[]).map(i=>i.name+" x"+i.qty).join(", ")||"pesanan kosong";
+      note.textContent="AI "+(providerLabelFromMode(d)||currentAiProvider||"server")+" menyarankan cek: menurut AI "+saran+
+        ". Keranjang tidak diubah, cek dulu sebelum bayar ya.";
+      note.classList.add("stock-warning");
+    }
+  }).catch(()=>{ /* verifikasi gagal: isian lokal tetap, label jujur */
+    meta.textContent="Parse terakhir: lokal instan · AI "+(currentAiProvider||"server")+" belum berhasil verifikasi";
+  });
+}
+
 const txForm = $ai("#ai-tx-form");
 let aiTxBusy = false; /* handler sekali jalan: ketuk dobel tidak mengisi 2x */
 if(txForm) txForm.onsubmit = async e => {
@@ -300,12 +468,56 @@ if(txForm) txForm.onsubmit = async e => {
   const submitBtn = txForm.querySelector('button[type="submit"]');
   if(submitBtn) submitBtn.disabled = true;
   const meta = $ai("#ai-tx-meta"), note = $ai("#ai-tx-note");
-  meta.textContent = "Lagi membaca pesanan…"; clearAmbiguity();
+  /* Kasir lihat progres + bisa batal: parse lambat tidak lagi terasa
+     nyangkut tanpa kabar (video Rico ~17 dtk diam). */
+  const parseStarted = Date.now();
+  const parseCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const cancelBtn = $ai("#ai-tx-cancel");
+  const tickParse = () => { meta.textContent =
+    "Lagi membaca pesanan… " + Math.floor((Date.now()-parseStarted)/1000) + " dtk"; };
+  tickParse();
+  const parseTick = setInterval(tickParse, 250);
+  if(cancelBtn){
+    cancelBtn.hidden = false;
+    cancelBtn.onclick = () => { if(parseCtrl) parseCtrl.abort(); };
+  }
+  clearAmbiguity();
+  /* Local-first instan bila yakin penuh; provider aktual verifikasi di latar. */
+  const localFirst=localConfident(text);
+  if(localFirst){
+    try{
+      if(localFirst.customer){
+        const cust=TL.S.customers.find(c=>c.id===localFirst.customer.id)||localFirst.customer;
+        TL.S.draft.customer=cust; $ai("#cust-input").value=cust.name;
+      }
+      TL.S.draft.items=localFirst.items.map(i=>({...i}));
+      delete note.dataset.capCodes;
+      note.classList.remove("stock-warning","stock-danger");
+      note.textContent=localFirst.note||"Cek dulu, lalu tekan Bayar.";
+      meta.textContent="Terisi instan lokal · AI "+(currentAiProvider||"server")+" lagi verifikasi…"+
+        (lastVoiceProvider?" · Transkrip suara: "+lastVoiceProvider:"");
+      TL.autosave(); TL.renderTicket(localFirst.items[0].code);
+      TL.toast(localFirst.customer
+        ?`Pesanan diisi untuk ${localFirst.customer.name}${localFirst.customer.type==="Member"?" (member, diskon 5%)":""}. Cek dulu, lalu tekan Bayar.`
+        :`Pesanan sudah diisi (${localFirst.items.reduce((a,i)=>a+i.qty,0)} item). Cek dulu, lalu tekan Bayar.`);
+      $ai("#pay-btn").focus();
+      verifyInBackground(text,localFirst,meta,note);
+    }finally{
+      clearInterval(parseTick);
+      if(cancelBtn){ cancelBtn.hidden=true; cancelBtn.onclick=null; }
+      aiTxBusy=false; if(submitBtn) submitBtn.disabled=false;
+    }
+    return;
+  }
   try{
     const d = await aiPost("/api/ai/parse-transaction",
-      { text, products: TL.S.products, customers: TL.S.customers });
-    meta.textContent = aiMetaText(d);
-    setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":currentAiProvider);
+      { text, products: TL.S.products.map(p=>({code:p.code,name:p.name,price:p.price,stock:p.stock,type:p.type})), customers: TL.S.customers.map(c=>({id:c.id,name:c.name,type:c.type})) },
+      parseCtrl ? parseCtrl.signal : undefined);
+    meta.textContent = aiMetaText(d) +
+      (lastVoiceProvider ? " \u00b7 Transkrip suara: "+lastVoiceProvider : "");
+    /* Heading/badge mengikuti health (Nebius bila terkonfigurasi),
+       bukan provider parse/transkrip sesaat. */
+    refreshAiMode();
     note.textContent = d.note || "";
     /* Pelanggan dipertahankan: hanya diganti bila AI menemukan pelanggan
        yang ada di Data. Nama tak dikenal / tidak disebut tidak menghapus
@@ -340,7 +552,16 @@ if(txForm) txForm.onsubmit = async e => {
        dari AI sendiri digabung satu baris. */
     const cappedMsgs = [];
     const newItems = [];
+    /* Entri dobel kode sama dari AI = item yang sama disebut dua kali,
+       bukan permintaan dua kali lipat: ambil qty terbesar, jangan
+       dijumlah lalu toast palsu "disesuaikan stok" (minta 1, stok 1). */
+    const dedupedItems = [];
     for(const it of d.items){
+      const dup = dedupedItems.find(i=>i.code===it.code && i.price===it.price);
+      if(dup) dup.qty = Math.max(dup.qty, it.qty);
+      else dedupedItems.push({...it});
+    }
+    for(const it of dedupedItems){
       const prod = TL.S.products.find(x=>x.code===it.code);
       const stock = prod ? (prod.stock ?? 0) : null;
       const ex = newItems.find(i=>i.code===it.code && i.price===it.price);
@@ -366,11 +587,11 @@ if(txForm) txForm.onsubmit = async e => {
       note.classList.remove("stock-warning"); note.classList.add("stock-danger");
       note.textContent = msg;
       TL.toast(msg);
-    } else if(cappedMsgs.length || (d.capped && d.capped.length) || (d.outOfStock && d.outOfStock.length) || (d.unknown && d.unknown.length)){
+    } else if(cappedMsgs.length || (d.capped && d.capped.length) || (d.outOfStock && d.outOfStock.length) || unknownOutsideCart(d.unknown, newItems).length){
       /* Stok habis / menu asing TIDAK boleh tertimpa toast sukses:
          toast amber menyebut yang habis + yang berhasil masuk. */
       const warnMsgs=[...(d.outOfStock||[]),...cappedMsgs,...(d.capped||[]).filter(m=>!cappedMsgs.includes(m)),
-        ...(d.unknown||[]).map(u=>`Menu \u201C${u}\u201D belum ada di Data`)];
+        ...unknownOutsideCart(d.unknown, newItems).map(u=>`Menu \u201C${u}\u201D belum ada di Data`)];
       note.dataset.capCodes=JSON.stringify(d.items.map(i=>i.code));
       note.classList.remove("stock-danger"); note.classList.add("stock-warning");
       note.textContent = warnMsgs.join("; ") + (newItems.length
@@ -394,8 +615,17 @@ if(txForm) txForm.onsubmit = async e => {
       const first=$ai("#ai-ambiguity .ai-amb-btn"); if(first) first.focus();
     } else if(newItems.length) $ai("#pay-btn").focus();
     else $ai("#ai-tx-input").focus();
-  }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; }
-  finally{ aiTxBusy = false; if(submitBtn) submitBtn.disabled = false; }
+  }catch(err){
+    if(err && err.name === "AbortError"){
+      meta.textContent = "Parse dibatalkan. Pesanan belum berubah, cek teks lalu coba lagi ya.";
+      $ai("#ai-tx-input").focus();
+    } else meta.textContent = "AI belum bisa membantu: "+err.message;
+  }
+  finally{
+    clearInterval(parseTick);
+    if(cancelBtn){ cancelBtn.hidden = true; cancelBtn.onclick = null; }
+    aiTxBusy = false; if(submitBtn) submitBtn.disabled = false;
+  }
 };
 
 const masterForm = $ai("#ai-master-form");
@@ -435,15 +665,13 @@ if(insightBtn) insightBtn.onclick = async () => {
   list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
   try{
     const d = await aiPost("/api/ai/insight",
-      { transactions: TL.reportRows(), products: TL.S.products, favorites: TL.FREQUENT || [] });
+      { transactions: TL.reportRows().map(x=>({date:x.date,total:x.total,status:x.status,method:x.method,items:(x.items||[]).map(i=>({code:i.code,name:i.name,qty:i.qty,price:i.price}))})), products: TL.S.products.map(p=>({code:p.code,name:p.name,stock:p.stock,price:p.price})), favorites: TL.FREQUENT || [] });
     /* Badge di judul sudah bilang Bantuan lokal/AI live: meta tidak
        mengulanginya lagi (tidak dobel), cukup konteks periodenya. */
     meta.textContent = "berdasarkan periode ini";
-    if(d.mode === "nebius-live") setAiHeadings("Nebius");
-    else if(d.mode === "gemini-live") setAiHeadings("Gemini");
-    else refreshAiMode(); /* fallback lokal: heading ikut health, bukan vonis lokal */
+    refreshAiMode(); /* heading ikut health, bukan provider sesaat */
     list.innerHTML = (d.insights||[]).map(i =>
-      `<article class="insight"><strong>${i.title}</strong><p>${i.body}</p></article>`).join("")
+      `<article class="insight"><strong>${escAiHtml(i.title)}</strong><p>${escAiHtml(i.body)}</p></article>`).join("")
       || '<p class="hint">Belum ada ringkasan untuk periode ini.</p>';
     insightBtn.textContent = "Perbarui ringkasan";
   }catch(err){ meta.textContent = "AI belum bisa membantu: "+err.message; list.innerHTML='<p class="hint">Ringkasan belum bisa dimuat. Coba lagi sebentar ya.</p>'; }

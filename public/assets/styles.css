@@ -7,10 +7,14 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{color-scheme:light;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}
+/* Pull-to-refresh bawaan Chrome dimatikan: spinner hitamnya menimpa
+   nav + judul (kelihatan seperti bayangan teks) dan tarikan tak
+   sengaja bisa me-reload kasir di tengah pesanan. Data tetap segar
+   lewat sync otomatis; scroll biasa tidak berubah. */
+html{color-scheme:light;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 /* Sentuhan HP tidak menyisakan kotak abu bawaan browser. */
 button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;overscroll-behavior-y:none}
 .num,dd,.grand strong{font-variant-numeric:tabular-nums}
 .mono,kbd{font-family:var(--mono);font-size:12px}
 kbd{background:rgba(20,20,19,.08);border:1px solid var(--hairline);border-radius:4px;padding:1px 5px}
@@ -253,6 +257,7 @@ td .inline-edit:focus{background:var(--canvas);box-shadow:none;outline:1px solid
 .photo-empty{width:72px;height:72px;display:grid;place-items:center;border:1px dashed var(--hairline);border-radius:10px;color:var(--secondary);font-size:11px;text-align:center;background:var(--canvas)}
 .photo-btn{cursor:pointer}
 .master-photo-btn{margin-left:6px;padding:5px 9px;font-size:12px}
+.master-delete-btn{margin-left:6px;padding:5px 9px;font-size:12px;color:#B91C1C;border-color:#FECACA;background:#FEF2F2}
 .master-thumb-empty{display:inline-grid;place-items:center;width:44px;height:44px;border:1px dashed var(--hairline);border-radius:6px;vertical-align:middle;margin-right:8px;color:var(--secondary);font-size:10px;background:var(--canvas)}
 .t-item{grid-template-columns:auto 1fr auto auto}
 .t-thumb{width:40px;height:40px;object-fit:cover;object-position:center;border-radius:8px;background:var(--canvas)}
@@ -614,3 +619,18 @@ table.report-table tr.voided td:not(.report-actions):not([data-label="Status"]){
 }
 
 .ai-ambiguity{margin-top:10px}.ai-amb-q{font-weight:700;margin:0 0 8px}.ai-amb-opts{display:flex;flex-wrap:wrap;gap:8px}.ai-amb-btn{min-height:44px;border-radius:9999px}
+.cashier-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.cashier-row .master-delete-btn{margin-left:auto}
+#cashier-fields{display:grid;gap:10px;max-width:420px;margin-top:12px}
+
+/* v49 polish Gemini */
+#ai-tx-note,.hint{line-height:1.55;overflow:visible}
+.ai-row textarea{line-height:1.5;padding-top:13px;padding-bottom:13px}
+.chart.single .bar-wrap{flex-basis:64px;max-width:64px}
+.chart.single .bar{max-width:56px;margin:0 auto}
+button:disabled{opacity:.48;cursor:not-allowed}
+
+/* v63: baris transaksi kasir, INV panjang wrap, nominal utuh */
+.tape-row>div{min-width:0;overflow:hidden}
+.tape-row small{overflow-wrap:anywhere}
+.tape-total{flex:0 0 auto;text-align:right}
