@@ -99,7 +99,7 @@ test("handler login/session/state: alur kasir end-to-end (mock)", async () => {
     assert.match(cookie, /HttpOnly/); assert.match(cookie, /Secure/);
     const req = { method: "GET",
       headers: { cookie: cookie.split(";")[0] } };
-    res = mockRes(); session(req, res);
+    res = mockRes(); await session(req, res);
     assert.equal(json(res).authenticated, true);
     assert.equal(json(res).pinConfigured, true);
     res = mockRes(); await state(req, res);

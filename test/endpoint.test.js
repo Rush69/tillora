@@ -19,8 +19,8 @@ after(()=>server.close());
 
 test("health jujur fallback lokal", async ()=>{
   const d = await (await fetch(base+"/api/health")).json();
-  assert.equal(d.ok,true); assert.equal(d.aiMode,"fallback-lokal");
-  assert.match(d.model,/nemotron/i); assert.equal(d.pinConfigured,true);
+  assert.equal(d.ok,true); assert.equal(d.aiMode,undefined); /* health publik tanpa aiMode */
+  assert.equal(d.model,undefined); assert.equal(d.baseUrl,undefined); assert.equal(d.pinConfigured,true); /* health publik minim */
 });
 test("parse-transaction fallback draft + approval", async ()=>{
   const d = await (await fetch(base+"/api/ai/parse-transaction",{method:"POST",
@@ -42,7 +42,7 @@ test("insight + parse-master + static + 404", async ()=>{
     body:JSON.stringify({text:"produk Kopi Susu harga 18000 kategori Minuman"})})).json();
   assert.equal(m.kind,"product"); assert.equal(m.price,18000);
   const home = await fetch(base+"/"); assert.equal(home.status,200);
-  assert.match(await home.text(),/Tulis atau ucapkan pesanan, dibantu lokal/);
+  assert.match(await home.text(),/Tulis atau ucapkan pesanan, mengecek AI…/);
   assert.equal((await fetch(base+"/tidak-ada")).status,404);
   assert.equal((await fetch(base+"/../server.js")).status,404);
 });

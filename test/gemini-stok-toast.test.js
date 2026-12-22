@@ -8,7 +8,7 @@ const app = read("public/assets/app.js"), ai = read("public/assets/ai.js"),
       css = read("public/assets/styles.css");
 
 test("Gemini: warning amber qty disesuaikan stok + label dibatasi stok maks", () => {
-  assert.ok(app.includes('badge stock-max">Qty disesuaikan · dibatasi stok maks ${stock}'));
+  assert.ok(!app.includes('badge stock-max')); // v44: qty=stok bukan peringatan
   assert.ok(css.includes(".badge.stock-max{background:var(--amber-bg);color:var(--amber)"));
   assert.ok(css.includes("#ai-tx-note.stock-warning{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E"));
   assert.ok(ai.includes('note.classList.add("stock-warning")'));
@@ -43,5 +43,5 @@ test("Gemini: harga satuan @Rp, hitungan item, Draf tersimpan", () => {
 });
 
 test("SW cache naik v19", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

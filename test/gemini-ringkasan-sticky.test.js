@@ -60,7 +60,7 @@ test("nowrap pesanan dibayar: NBSP + inline-block, angka tidak pisah kata", () =
 
 test("tap highlight transparan + sticky bar opaque", () => {
   const css = read("public/assets/styles.css");
-  assert.ok(css.includes("html{color-scheme:light;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent}"));
+  assert.ok(css.includes("html{color-scheme:light;touch-action:pan-x pan-y;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}"));
   assert.ok(css.includes("button,a,input,select,textarea,label{-webkit-tap-highlight-color:transparent}"));
   const topbar = css.match(/\.topbar\{[^}]+\}/)[0];
   assert.ok(topbar.includes("position:sticky"));
@@ -72,8 +72,8 @@ test("tap highlight transparan + sticky bar opaque", () => {
 
 test("ikon/copy bantu konsisten: ✦ di tiga panel, pola dibantu lokal/AI Nebius", () => {
   const html = read("public/index.html"), ai = read("public/assets/ai.js");
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, mengecek AI…'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, mengecek AI…'));
   assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(html.includes('class="ai-insight-icon" aria-hidden="true">✦</span>'));
   assert.ok(ai.includes('"✦ Tulis atau ucapkan pesanan, dibantu AI "+provider'));
@@ -87,5 +87,5 @@ test("docs/ ikut membawa perubahan yang sama + cache SW v5", () => {
                      "assets/local-parser.js", "index.html", "sw.js"]) {
     assert.equal(read("docs/" + rel), read("public/" + rel), rel);
   }
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

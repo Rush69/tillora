@@ -52,5 +52,5 @@ test("Gemini 9.9 UI: periode dua baris separator di antar, subtitle berdasarkan 
  assert.ok(html.includes('id="ai-insight-meta">berdasarkan periode ini</span>'));
  assert.ok(ai.includes('meta.textContent = "berdasarkan periode ini";'));
  assert.ok(css.includes("#ai-insight-meta{order:4;flex:1 1 100%}"));
- assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+ assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

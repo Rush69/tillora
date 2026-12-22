@@ -3,9 +3,12 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 process.env.NEBIUS_API_KEY = "";
 const health = require("../api/health");
-const parseTx = require("../api/ai/parse-transaction");
-const parseMaster = require("../api/ai/parse-master");
-const insight = require("../api/ai/insight");
+const aiAction = require("../api/ai/[action]");
+const viaAi = action => (req,res) =>
+  aiAction(Object.assign({ url:"/api/ai/"+action }, req), res);
+const parseTx = viaAi("parse-transaction");
+const parseMaster = viaAi("parse-master");
+const insight = viaAi("insight");
 const localParser = require("../public/assets/local-parser");
 process.env.TILLORA_PIN="pin-test-vercel";
 const AUTH={cookie:"tillora_session="+
@@ -29,7 +32,7 @@ const catalog = {
 test("vercel health fallback jujur", ()=>{
   const res = mockRes(); health({method:"GET"}, res);
   assert.equal(res.statusCode,200);
-  assert.equal(res.json().aiMode,"fallback-lokal");
+  assert.equal(res.json().aiMode,undefined);
 });
 test("vercel parse-transaction body ter-parse", async ()=>{
   const res = mockRes(); await parseTx({method:"POST", headers:AUTH, body:catalog}, res);
@@ -77,7 +80,7 @@ test("upload foto produk: preview, kompres, ganti foto existing", ()=>{
   assert.ok(html.includes('id="m-photo-preview"'));
   assert.ok(html.includes('id="master-photo-file"'));
   assert.ok(app.includes("function compressPhoto"));
-  assert.ok(app.includes('toDataURL("image/jpeg",0.82)'));
+  assert.ok(app.includes('toDataURL("image/jpeg",0.72)'));
   assert.ok(app.includes("rec.image=pendingPhoto"));
   assert.ok(app.includes("rec.image=await compressPhoto(f)"));
   // foto upload (data URI) menang atas foto bawaan & tidak ditimpa migrasi
@@ -212,7 +215,7 @@ test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, foot
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   // kartu Data: kode·kategori satu baris, detail terpisah sembunyi di mobile
-  assert.ok(app.includes('<small class="master-meta mono">${x.code} · ${x.type}</small>'));
+  assert.ok(app.includes('<small class="master-meta mono">${escHtml(x.code)} · ${escHtml(x.type)}</small>'));
   assert.ok(app.includes('class="master-detail-cell mono nowrap-cell"'));
   assert.ok(css.includes("table.master-table td.master-detail-cell{display:none}"));
   assert.ok(css.includes("table.master-table .master-meta{display:block}"));
@@ -221,7 +224,7 @@ test("Gemini ronde 3: kartu Data ringkas, stok warna, search ×, keranjang, foot
   assert.ok(app.includes('<strong class="num master-price">${rp(x.price)}</strong>'));
   assert.ok(css.includes(".price-stock-line{display:flex;align-items:center;justify-content:space-between"));
   // indikator Tersimpan per kartu, dipasang saat nama/stok/foto/form disimpan
-  assert.ok(app.includes('class="saved-indicator" data-saved="${kind}:${x.id}"'));
+  assert.ok(app.includes('class="saved-indicator" data-saved="${kind}:${escHtml(x.id)}"'));
   assert.ok(app.includes('const label="✓ Tersimpan "+fmtTime(new Date())+" WIB"'));
   assert.ok(app.includes('if(save())markMasterSaved("product",rec.id)'));
   assert.ok(app.includes('if(save())markMasterSaved(kind,id)'));
@@ -259,7 +262,7 @@ test("Gemini 8.6: SKU sendiri, badge stok, label NAMA hilang, panduan di atas, u
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   const css = fs.readFileSync(path.join(__dirname,"../public/assets/styles.css"),"utf8");
   // kartu favorit: SKU baris sendiri, badge Stok/KRITIS terpisah dari SKU
-  assert.ok(app.includes('<small class="freq-sku mono">${p.code}</small>'));
+  assert.ok(app.includes('<small class="freq-sku mono">${escHtml(p.code)}</small>'));
   assert.ok(app.includes('Stok ${p.stock??0}${(p.stock??0)<=3?" · KRITIS"'));
   assert.ok(!app.includes('${p.code} · Stok'));
   assert.ok(css.includes(".freq-sku{display:block"));
@@ -302,7 +305,7 @@ test("Input suara AI: MediaRecorder mulai/berhenti, transkrip server, fallback j
   assert.ok(ai.includes("Transkrip suara belum aktif: key AI (Nebius/Gemini) belum terpasang di server. Ketik pesanan saja ya."));
   assert.ok(ai.includes("Izin mikrofon ditolak."));
   assert.ok(ai.includes("Browser ini belum mendukung rekam suara. Ketik pesanan saja ya."));
-  assert.ok(ai.includes("Ucapan sudah masuk. Cek dulu, lalu tekan Isi pesanan."));
+  assert.ok(ai.includes("Cek dulu, lalu tekan Isi pesanan.")); // v39 label transkrip terpisah
   assert.ok(css.includes(".voice-btn.listening{"));
   assert.ok(css.includes(".voice-btn.sending{"));
 });
@@ -318,7 +321,7 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   assert.ok(app.includes('$("#dash-tape-sub").textContent="Menampilkan transaksi terakhir, bisa termasuk hari sebelumnya.";'));
   assert.ok(!app.includes("Hari ini (WIB) ${todays.length} pesanan"));
   // titik metode hilang: metode jadi badge sendiri, bukan "· QRIS" menggantung
-  assert.ok(app.includes('<span class="method-badge">${x.method}'));
+  assert.ok(app.includes('<span class="method-badge">${escHtml(x.method)}'));
   assert.ok(!app.includes("WIB · ${x.method}"));
   assert.ok(css.includes(".method-badge{"));
   // Laporan: urutan chip Hari ini/7 hari/Bulan ini/Pilih tanggal, grid 2x2 mobile
@@ -344,7 +347,7 @@ test("Gemini 8.9: orphan hilang, badge metode, CSV sekunder, label grafik, frasa
   // Pesanan: chip kategori 2x2 mobile, Makanan Ringan tidak orphan
   assert.ok(css.includes(".freq-filter{display:grid;grid-template-columns:1fr 1fr"));
   // helper suara: ketik atau bicara
-  assert.ok(html.includes("Tulis atau ucapkan pesanan, dibantu lokal"));
+  assert.ok(html.includes("Tulis atau ucapkan pesanan, mengecek AI…"));
   assert.ok(html.includes("ketik atau bicara, cek dulu sebelum bayar"));
   assert.ok(html.includes("Ketik atau tekan Suara lalu bicara."));
 });
@@ -376,9 +379,9 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(html.includes("Stok menu akan dikembalikan ke Data."));
   assert.ok(app.includes("${target.customer} · ${target.method} · ${rp(target.total)}"));
   assert.ok(app.includes("if(!tx.stockRestored)"));
-  assert.ok(app.includes("prod.stock=(prod.stock??0)+i.qty"));
+  assert.ok(app.includes("prod.stock+=Number(i.qty)||0"));
   assert.ok(app.includes("tx.stockRestored=true"));
-  assert.ok(app.includes("stok kembali · ${reason}"));
+  assert.ok(app.includes("stok tidak kembali untuk:"));
   // AI pelanggan diterapkan / ditampilkan, gabung qty cap stok
   assert.ok(ai.includes("TL.S.draft.customer = cust"));
   assert.ok(ai.includes('$ai("#cust-input").value = d.customerName'));
@@ -406,8 +409,8 @@ test("Audit Cemong 70: batal kembalikan stok, AI pelanggan, struk, cap qty, stat
   assert.ok(app.includes("function resetInsight()"));
   assert.ok(app.includes("Data penjualan berubah. Tekan Lihat ringkasan"));
   // label fallback jujur, tidak ada istilah samar
-  assert.ok(ai.includes("Bantuan lokal dipakai · AI server belum berhasil"));
-  assert.ok(ai.includes("Bantuan lokal dipakai · AI server belum berhasil"));
+  assert.ok(ai.includes("Parse terakhir: lokal"));
+  assert.ok(ai.includes("Parse terakhir: lokal"));
   assert.ok(!ai.includes("mode hemat"));
 });
 
@@ -452,8 +455,8 @@ test("Gemini 9.1: Struk kiri hijau, Batalkan kanan merah jauh, grafik 31 hari le
   assert.ok(css.includes("color:#B91C1C"));
   assert.ok(css.includes(".report-action{flex:0 0 38%;min-width:96px;min-height:44px"));
   // grafik 25-31 hari: label tiap 5 hari + terakhir, tidak crowding
-  assert.ok(app.includes("const sparseLabels=days.length>24;"));
-  assert.ok(app.includes("const showLabel=!sparseLabels||i%5===0||i===days.length-1;"));
+  assert.ok(app.includes("const labelStep=days.length>24?5:days.length>14?2:1;"));
+  assert.ok(app.includes("const showLabel=i%labelStep===0||i===days.length-1;"));
   assert.ok(app.includes('${v&&showLabel?ribu(v):""}'));
   assert.ok(app.includes('${showLabel?d.slice(8):""}'));
   assert.ok(css.includes(".chart.xdense{gap:1px"));
@@ -474,7 +477,7 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(ai.includes("note.dataset.capCodes=JSON.stringify(short.map"));
   assert.ok(ai.includes("note.dataset.capCodes=JSON.stringify(d.items.map"));
   assert.ok(app.includes("capNote.dataset.capCodes"));
-  assert.ok(app.includes("i.qty>=(prod.stock??0)"));
+  assert.ok(app.includes("i.qty>(prod.stock??0)?{i,prod}:null")) // v44 capNote hanya over stok;
   assert.ok(app.includes("delete capNote.dataset.capCodes;"));
   assert.ok(ai.includes('aiTxInput.addEventListener("input"'));
   // panel Saran hanya reset saat periode berubah, bukan pindah menu
@@ -487,8 +490,8 @@ test("Cemong 82: badge stok refresh, cap AI sinkron, Saran tidak clear pindah me
   assert.ok(html.includes('placeholder="Contoh: 18000"'));
   assert.ok(html.includes('placeholder="Contoh: 20"'));
   // heading jujur parser lokal saat fallback, AI Nebius hanya saat live
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, mengecek AI…'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, mengecek AI…'));
   assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis'));
   assert.ok(ai.includes("function setAiHeadings(provider)"));
   assert.ok(ai.includes("setAiHeadings(provider)"));
@@ -550,7 +553,7 @@ test("Gemini Laporan 9.0: Ringkasan otomatis + badge Bantuan lokal + ikon ✦ sa
   // judul ringkasan, bukan Saran parser lokal; badge mode jujur
   assert.ok(html.includes('id="ai-insight-title">Ringkasan otomatis</strong>'));
   assert.ok(!html.includes("Saran dari parser lokal"));
-  assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Bantuan lokal</span>'));
+  assert.ok(html.includes('<span class="mode-badge" id="ai-insight-mode">Mengecek AI…</span>'));
   assert.ok(ai.includes('mode.textContent=provider?"AI "+provider:"Bantuan lokal"'));
   assert.ok(ai.includes('insight.textContent="Ringkasan otomatis"'));
   assert.ok(css.includes(".mode-badge{"));
@@ -591,7 +594,7 @@ test("Gemini 9.2 + Batalkan 8.8: Struk soft hijau seragam, Kasir Utama, invoice 
   assert.ok(app.includes("[...seedTx].sort((a,b)=>String(a.date).localeCompare(String(b.date)))"));
   assert.ok(app.includes(".forEach((x,i)=>{x.id=seedIds[i];});"));
   // popup copy tidak dobel + ringkasan pelanggan/bayar/total
-  assert.ok(app.includes('$("#void-text").textContent=`${target.id} · ${target.customer} · ${target.method} · ${rp(target.total)}`;'));
+  assert.ok(app.includes('$("#void-text").textContent=`${txNo(target)} · ${target.customer} · ${target.method} · ${rp(target.total)}`;'));
   assert.ok(!app.includes("Batalkan pesanan ${target.id} senilai"));
   assert.ok(html.includes('<p class="hint">Stok menu akan dikembalikan ke Data.</p>'));
   assert.ok(!html.includes("Stok menu dikembalikan ke Data setelah pesanan dibatalkan."));
@@ -619,10 +622,10 @@ test("Cemong 85: label Bantuan lokal, kembalian bersih setelah bayar, Bayar nona
   const html = fs.readFileSync(path.join(__dirname,"../public/index.html"),"utf8");
   // jargon tuntas: header + meta + heading Pesanan/Data + note
   assert.ok(ai.includes('"✦ Bantuan lokal · AI belum tersambung"'));
-  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server belum berhasil"'));
-  assert.ok(ai.includes('"Bantuan lokal dipakai · AI server belum berhasil"'));
-  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, dibantu lokal'));
-  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, dibantu lokal'));
+  assert.ok(ai.includes('"Parse terakhir: lokal')); // v41 meta parse terakhir
+  assert.ok(ai.includes('"Parse terakhir: lokal')); // v41 meta parse terakhir
+  assert.ok(html.includes('id="ai-tx-title">✦ Tulis atau ucapkan pesanan, mengecek AI…'));
+  assert.ok(html.includes('id="ai-master-title">✦ Tulis saja, mengecek AI…'));
   assert.ok(ai.includes('"Bantuan lokal")+" cuma bantu isi'));
   for(const src of [html,ai,app]) assert.ok(!src.includes("Parser lokal") && !src.includes("parser lokal"));
   // kembalian sidebar dibersihkan seketika di pay(), bukan menunggu render 900ms
@@ -649,7 +652,7 @@ test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasi
   // toast batal lebar tipis menempel bawah, varian khusus batal
   assert.ok(app.includes('function toast(msg,undo,variant){'));
   assert.ok(app.includes('t.className="toast"+(variant?" "+variant:"")'));
-  assert.ok(app.includes('toast(`${tx.id} dibatalkan · stok kembali · ${reason}`,null,"toast-wide");'));
+  assert.ok(app.includes('"stok kembali"'));
   assert.ok(css.includes(".toast.toast-wide{left:12px;right:12px;transform:none;top:auto;bottom:calc(12px + env(safe-area-inset-bottom))"));
   assert.ok(css.includes("border-radius:12px;padding:10px 14px;font-size:13.5px"));
   // Kasir Shift pagi -> Utama di seed, struk (termasuk data lama), dan chip header
@@ -666,7 +669,7 @@ test("Gemini 9.4: badge DIBATALKAN + alasan, toast batal lebar tipis bawah, Kasi
   assert.ok(app.includes('$(".void-card")?.scrollIntoView({block:"start"})'));
   // Beranda: nominal transaksi batal dicoret, badge Dibatalkan jelas
   assert.ok(app.includes('class="tape-row ${x.status==="void"?"voided":""}"'));
-  assert.ok(app.includes('${x.method}${x.status==="void"?" · Dibatalkan":""}'));
+  assert.ok(app.includes('\${escHtml(x.method)}\${x.status==="void"?" · Dibatalkan":""}'));
   assert.ok(css.includes(".tape-row.voided .tape-total{text-decoration:line-through;text-decoration-thickness:2px;opacity:.55}"));
   assert.ok(css.includes(".tape-row.voided .method-badge{opacity:1;background:#FEF2F2"));
 });

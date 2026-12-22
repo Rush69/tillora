@@ -11,9 +11,11 @@ test("health PIN+DB true: label Data tersinkron di semua perangkat, tidak jatuh 
   const app = read("public/assets/app.js");
   assert.ok(app.includes("const serverShared=()=>healthState.pinConfigured===true&&healthState.dbConfigured===true;"));
   /* setDbMode menolak downgrade ke Data lokal/Mode lokal saat server siap */
-  assert.ok(app.includes('if(serverShared()&&/^(Data lokal|Mode lokal)/.test(text))'));
-  assert.ok(app.includes('text="Data tersinkron di semua perangkat · lagi menyambung ulang…";'));
-  assert.ok(app.includes('setDbMode("Data tersinkron di semua perangkat · masuk pakai PIN kasir")'));
+  assert.ok(app.includes('if((serverShared()||knownSharedServer)&&/^(Data lokal|Mode lokal)/.test(text))'));
+  /* label jujur: gagal sinkron = Belum tersinkron, bukan klaim tersinkron */
+  assert.ok(app.includes('text="Belum tersinkron · lagi menyambung ulang, data aman di perangkat ini";'));
+  assert.ok(!app.includes('Data tersinkron di semua perangkat · lagi menyambung ulang'));
+  assert.ok(app.includes('setDbMode("Data bersama di server · masuk pakai PIN kasir")'));
 });
 
 test("session/health di-retry no-store sebelum vonis mode lokal", () => {
@@ -27,13 +29,13 @@ test("session/health di-retry no-store sebelum vonis mode lokal", () => {
   assert.ok(app.includes("sesi lagi dicek ulang…"));
   assert.ok(app.includes("setTimeout(()=>{if(!authState.authenticated&&$(\"#app\").hidden)checkSession();},5000);"));
   /* login gagal jaringan tapi health siap: error coba lagi, bukan masuk lokal */
-  assert.ok(app.includes("Data tersinkron di semua perangkat, tapi login lagi belum terjangkau. Coba Masuk lagi ya."));
+  assert.ok(app.includes("Data bersama ada di server, tapi login lagi belum terjangkau. Coba Masuk lagi ya."));
   /* AI: health gagal = lagi dicek ulang + retry, bukan Mode lokal */
   assert.ok(ai.includes("async function refreshAiMode(attempt=0)"));
   assert.ok(ai.includes('"✦ Status AI lagi dicek ulang…"'));
   assert.ok(ai.includes('"✦ AI "+currentAiProvider+" tersambung · status lagi dicek ulang…"'));
   assert.ok(ai.includes("if(attempt < 3) setTimeout(() => refreshAiMode(attempt + 1)"));
-  assert.ok(ai.includes('"✦ Bantuan lokal · data tersinkron di semua perangkat"'));
+  assert.ok(ai.includes('"✦ Bantuan lokal · data bersama di server"'));
   assert.ok(!ai.includes('catch{ el.textContent = "✦ Mode lokal'));
 });
 
@@ -48,7 +50,7 @@ test("tombol Ganti shift di kanan bar kasir dan jelas", () => {
 });
 
 test("service worker cache v2 membuang shell basi", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });
 
 test("docs/ ikut membawa perbaikan label mode", () => {

@@ -42,8 +42,8 @@ test("toast amber habis tidak tertimpa sukses, label Gemini tidak jadi lokal", (
   const ai = read("public/assets/ai.js");
   assert.ok(ai.includes("(d.outOfStock && d.outOfStock.length)"));
   assert.ok(ai.includes('TL.toast(warnMsgs.join("; ") + "." + (masuk ? " "+masuk+"." : ""),null,"toast-warn")'));
-  assert.ok(ai.includes('"AI "+currentAiProvider+" tersambung · dicek lokal"'));
-  assert.ok(ai.includes('setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":currentAiProvider)'));
+  assert.ok(ai.includes('"Parse terakhir: lokal (AI "+currentAiProvider'));
+  assert.ok(ai.includes("refreshAiMode();")); // v39: heading ikut health, bukan provider parse sesaat
 });
 
 test("harga raw duplikat hilang, unit @Rp tetap bisa diedit, SW v19", () => {
@@ -51,5 +51,5 @@ test("harga raw duplikat hilang, unit @Rp tetap bisa diedit, SW v19", () => {
   assert.ok(app.includes('class="unit-price price-edit num"'));
   assert.ok(app.includes('value="@${rp(i.price)}"'));
   assert.ok(!app.includes('type="number" min="0" step="500" value="${i.price}"'));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

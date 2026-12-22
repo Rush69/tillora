@@ -70,9 +70,10 @@ function fakeTurso(){
       const text = i => args[i].value;
       let cols = [], rows = [], affected = 0;
       if(sql.startsWith("SELECT version")) {
-        cols = [{ name: "version" }, { name: "seq" }, { name: "updated_at" }];
+        cols = [{ name: "version" }, { name: "seq" }, { name: "tombstones" }, { name: "updated_at" }];
         if(db.meta) rows = [[{ type: "integer", value: String(db.meta.version) },
           { type: "integer", value: String(db.meta.seq) },
+          { type: "text", value: db.meta.tombstones || "{}" },
           { type: "text", value: db.meta.updated_at }]];
       } else if(sql.startsWith("SELECT data FROM tillora_products")) {
         cols = [{ name: "data" }]; rows = db.products.map(d => [{ type: "text", value: d }]);
@@ -81,7 +82,7 @@ function fakeTurso(){
       } else if(sql.startsWith("SELECT data FROM tillora_transactions")) {
         cols = [{ name: "data" }]; rows = db.transactions.map(d => [{ type: "text", value: d }]);
       } else if(sql.startsWith("INSERT INTO tillora_state")) {
-        db.meta = { version: +text(0), seq: +text(1), updated_at: text(2) }; affected = 1;
+        db.meta = { version: +text(0), seq: +text(1), tombstones: text(2), updated_at: text(3) }; affected = 1;
       } else if(sql.startsWith("DELETE FROM tillora_products")) db.products = [];
       else if(sql.startsWith("DELETE FROM tillora_customers")) db.customers = [];
       else if(sql.startsWith("DELETE FROM tillora_transactions")) db.transactions = [];
@@ -114,11 +115,17 @@ test("roundtrip: kosong -> migrasi seed -> baca lagi sama", async () => {
   assert.equal(put.merged, false);
   const got = await getSharedState(f);
   assert.equal(got.version, 1);
-  assert.deepEqual(got.state.products, seedState.products);
-  assert.deepEqual(got.state.transactions, seedState.transactions);
+  /* v38: record dicap server (_serverSeq/_serverUpdatedAt);
+     isi aslinya sama persis sesudah cap dibuang. */
+  const strip = rows => rows.map(r => Object.fromEntries(
+    Object.entries(r).filter(([f]) => !f.startsWith("_server") &&
+      f !== "_stockServerSeq")));
+  assert.deepEqual(strip(got.state.products), seedState.products);
+  assert.deepEqual(strip(got.state.transactions), seedState.transactions);
+  assert.equal(got.state.products[0]._serverSeq, 1);
 });
 
-test("konflik versi basi: digabung, transaksi perangkat lain tidak hilang", async () => {
+test("konflik versi basi: DITOLAK 409 + state server untuk gabung lokal", async () => {
   const f = fakeTurso();
   await putSharedState({ baseVersion: 0, state: seedState }, f);
   const other = structuredClone(seedState);
@@ -128,16 +135,25 @@ test("konflik versi basi: digabung, transaksi perangkat lain tidak hilang", asyn
   await putSharedState({ baseVersion: 1, state: other }, f);
   const stale = structuredClone(seedState);
   stale.customers.push({ id: "CUST-2", name: "Sari", type: "Umum" });
-  const merged = await putSharedState({ baseVersion: 1, state: stale }, f);
-  assert.equal(merged.merged, true);
-  assert.equal(merged.state.transactions.length, 2);
-  assert.equal(merged.state.customers.length, 2);
+  const conflict = await putSharedState({ baseVersion: 1, state: stale }, f);
+  assert.equal(conflict.ok, false);
+  assert.equal(conflict.conflict, true);
+  assert.equal(conflict.version, 2);
+  assert.equal(conflict.state.transactions.length, 2);
+  /* client menggabung lokal lalu menulis dari versi terbaru: tidak ada yang hilang */
+  const { mergeStates } = require("../lib/turso");
+  const mergedState = mergeStates(conflict.state, stale);
+  const saved = await putSharedState({ baseVersion: 2, state: mergedState }, f);
+  assert.equal(saved.ok, true);
+  assert.equal(saved.state.transactions.length, 2);
+  assert.equal(saved.state.customers.length, 2);
 });
 
 test("belum terkonfigurasi: jujur, tidak pura-pura tersambung", async () => {
   const r = await getSharedState({ env: {} });
   assert.equal(r.configured, false);
-  assert.deepEqual(r.missing, ["TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"]);
+  /* v37: nama env tidak lagi dikirim ke client. */
+  assert.equal(r.missing, undefined);
   const p = await putSharedState({ baseVersion: 0, state: seedState }, { env: {} });
   assert.equal(p.configured, false);
 });

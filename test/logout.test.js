@@ -47,7 +47,7 @@ test("konfirmasi keluar hanya bila ada pesanan belum dibayar", () => {
   assert.ok(app.includes("if(S.draft.items.length){"));
   /* teks konfirmasi jujur: pesanan tetap tersimpan, hanya sesi dihapus */
   assert.ok(app.includes("Masih ada pesanan belum dibayar"));
-  assert.ok(app.includes("bisa dilanjutkan kasir berikutnya — yang dihapus hanya sesi login"));
+  assert.ok(app.includes("data usaha + pesanan ini dihapus dari perangkat saat keluar"));
   assert.ok(app.includes('$("#logout-modal").hidden=false;'));
   /* tanpa draft: langsung keluar tanpa konfirmasi */
   assert.ok(app.includes("  logout();\n}\nfunction closeLogoutConfirm()"));
@@ -60,19 +60,18 @@ test("konfirmasi keluar hanya bila ada pesanan belum dibayar", () => {
   assert.ok(app.includes('closePalette();closeLogoutConfirm();'));
 });
 
-test("logout(): hanya hapus sesi server + lokal, balik login PIN, draft/data utuh", () => {
+test("logout(): hapus sesi + data usaha dari perangkat, balik login PIN", () => {
   const app = read("public/assets/app.js");
   assert.ok(app.includes("async function logout(){"));
   assert.ok(app.includes('fetch("api/logout",{method:"POST",credentials:"same-origin"})'));
-  assert.ok(app.includes("authState.authenticated=false;syncConfigured=null;syncReady=false;"));
+  assert.ok(app.includes("authState.canVoid=false"));
   assert.ok(app.includes("clearTimeout(syncTimer);"));
-  assert.ok(app.includes("S.user=null;save();"));
+  assert.ok(app.includes("if(!wipeSharedLocal(false))save();"));
   assert.ok(app.includes('$("#login-pass").value="";'));
   assert.ok(app.includes('$("#app").hidden=true;$("#view-login").hidden=false;'));
-  /* draft pesanan + transaksi tidak disentuh logout */
-  const body = app.slice(app.indexOf("async function logout(){"), app.indexOf("/* ---------- dashboard ---------- */"));
-  assert.ok(!body.includes("S.draft="), "logout tidak menghapus draft");
-  assert.ok(!body.includes("S.transactions="), "logout tidak menghapus transaksi");
+  /* data usaha plaintext dihapus dari perangkat mode server bersama */
+  assert.ok(app.includes("function wipeSharedLocal(keepDraft)"));
+  assert.ok(app.includes("S.products=[];S.customers=[];S.transactions=[];"));
   /* anti dobel pencet */
   assert.ok(app.includes("if(logoutBusy)return;"));
   assert.ok(app.includes("logoutBusy=false;"));

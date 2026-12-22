@@ -32,7 +32,7 @@ test("label data: tersinkron di semua perangkat, bukan browser & PWA", () => {
   const app = read("public/assets/app.js");
   const ai = read("public/assets/ai.js");
   assert.ok(app.includes('setDbMode("Data tersinkron di semua perangkat")'));
-  assert.ok(ai.includes('"✦ Bantuan lokal · data tersinkron di semua perangkat"'));
+  assert.ok(ai.includes('"✦ Bantuan lokal · data bersama di server"'));
   for (const src of [app, ai, read("public/index.html")]) {
     assert.ok(!src.includes("browser & PWA"));
     assert.ok(!src.includes("Data bersama tersambung"));

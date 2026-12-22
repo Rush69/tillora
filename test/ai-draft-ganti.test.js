@@ -21,7 +21,8 @@ test("handler Isi pesanan + Bantu isi sekali jalan (guard + tombol nonaktif)", (
   const ai = read("public/assets/ai.js");
   assert.ok(ai.includes("let aiTxBusy = false;"));
   assert.ok(ai.includes("if(aiTxBusy) return;"));
-  assert.ok(ai.includes("finally{ aiTxBusy = false; if(submitBtn) submitBtn.disabled = false; }"));
+  assert.ok(ai.includes("aiTxBusy = false; if(submitBtn) submitBtn.disabled = false;"));
+  assert.ok(ai.includes("clearInterval(parseTick);")); // v43 timer/cancel dibersihkan di finally
   assert.ok(ai.includes("let aiMasterBusy = false;"));
   assert.ok(ai.includes("if(aiMasterBusy) return;"));
 });
@@ -45,5 +46,5 @@ test("master: AI balas type member huruf kecil tetap Member, bukan Umum", async 
 });
 
 test("cache service worker naik supaya shell baru terambil", () => {
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

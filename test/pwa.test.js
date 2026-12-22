@@ -46,14 +46,15 @@ test("PWA HTML: manifest, theme, apple icon, tombol Install tersembunyi", () => 
 
 test("PWA service worker: API no-store, non-GET bypass, shell offline", () => {
   const sw = read("public/sw.js");
-  assert.ok(sw.includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(sw.includes('const CACHE = "tillora-pwa-v65"'));
   assert.ok(sw.includes('"./manifest.webmanifest"'));
   assert.ok(sw.includes('"./assets/icons/maskable-512.png"'));
   assert.ok(sw.includes('if (request.method !== "GET") return;'));
   assert.ok(sw.includes('url.pathname.includes("/api/")'));
   assert.ok(sw.includes('fetch(request, { cache: "no-store" })'));
   assert.ok(sw.includes('request.mode === "navigate"'));
-  assert.ok(sw.includes('networkFirst(request, "./index.html")'));
+  assert.ok(sw.includes('networkFirst(request,'));
+  assert.ok(sw.includes('"./admin.html" : "./index.html"'));
   assert.ok(!sw.includes('cache.put(request, response.clone())\n    return response;\n  }\n\nasync function cacheFirst') || sw.includes("isApiRequest"));
 });
 

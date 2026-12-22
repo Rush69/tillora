@@ -54,5 +54,5 @@ test("Gemini 9.8 UI: subtitle tidak terpotong, separator ringkasan menempel, SW 
  assert.ok(css.includes("#report-summary{line-height:1.55;display:block}"));
  assert.ok(app.includes('<span class="summary-line">'));
  assert.ok(!app.includes('(WIB) · <span'));
- assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+ assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
 });

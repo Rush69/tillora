@@ -45,9 +45,9 @@ test("Gemini 9.7: hasil AI live kosong tetap label AI live, bukan fallback lokal
 });
 
 test("Gemini 9.7: label lokal satu wording, heading ikut provider hasil", () => {
-  assert.ok(ai.includes(': "Bantuan lokal dipakai · AI server belum berhasil";'));
+  assert.ok(ai.includes('"Parse terakhir: lokal'));
   assert.ok(!ai.includes("lagi belum terjangkau"));
-  assert.ok(ai.includes('setAiHeadings(d.mode==="gemini-live"?"Gemini":d.mode==="nebius-live"?"Nebius":currentAiProvider)'));
+  assert.ok(ai.includes("refreshAiMode();")); // v39: heading ikut health, bukan provider parse sesaat
   assert.ok(ai.includes('const ringkas=[...habis,...asing].join(" & ")'));
   assert.ok(ai.includes("else if(newItems.length) $ai(\"#pay-btn\").focus();"));
 });
@@ -56,6 +56,6 @@ test("Gemini 9.7: toast lebar 1-2 baris di bawah heading, SW v19", () => {
   assert.ok(css.includes("top:calc(96px + env(safe-area-inset-top));bottom:auto;width:min(560px,92vw)"));
   assert.ok(css.includes("@media(max-width:1023px){.toast{top:calc(84px + env(safe-area-inset-top))}}"));
   assert.ok(css.includes(".toast span{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2"));
-  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v21"'));
+  assert.ok(read("public/sw.js").includes('const CACHE = "tillora-pwa-v65"'));
   assert.equal(read("docs/assets/ai.js"), ai);
 });

@@ -51,11 +51,11 @@ test("prioritas: Nebius gagal -> Gemini dicoba, bukan langsung lokal", async () 
   const seen = [];
   const body = { text:"1 kopi", products:[{ code:"BRV-001", name:"Kopi", price:18000, stock:5 }], customers:[] };
   const d = await aiParseTransaction(body,
-    { env:{ NEBIUS_API_KEY:"n", GEMINI_API_KEY:"g" },
+    { env:{ NEBIUS_API_KEY:"n", GEMINI_API_KEY:"g" }, retryDelayMs:0, logImpl:()=>{},
       fetchImpl:async(url)=>{ seen.push(url);
         if(url.includes("nebius")) return { ok:false, status:500, json:async()=>({}) };
         return geminiReply({ customerName:null, items:[{ code:"BRV-001", qty:1 }], unknown:[] }); } });
-  assert.equal(seen.length,2); assert.match(seen[0],/nebius/);
+  assert.equal(seen.length,3); assert.match(seen[0],/nebius/); assert.match(seen[1],/nebius/); // v41 satu retry Nebius dulu
   assert.equal(d.mode,"gemini-live");
 });
 
@@ -86,12 +86,12 @@ test("voice Gemini: audio inline base64 -> transkrip", async () => {
 
 test("label jujur UI + env contoh + cache PWA naik", () => {
   const ai = read("public/assets/ai.js");
-  assert.ok(ai.includes('"AI Gemini tersambung"'));
+  assert.ok(ai.includes('"Parse terakhir: Gemini (cadangan)"')); // v41 meta bukan provider utama
   assert.ok(ai.includes('h.aiMode === "gemini-live" ? "Gemini"'));
   assert.ok(ai.includes("key AI (Nebius/Gemini) belum terpasang"));
   assert.ok(!ai.includes("key Nebius belum terpasang"));
   const env = read(".env.example");
   assert.ok(env.includes("GEMINI_API_KEY=")); assert.ok(env.includes("GEMINI_MODEL=gemini-2.5-flash"));
-  assert.ok(read("public/sw.js").includes("tillora-pwa-v21"));
+  assert.ok(read("public/sw.js").includes("tillora-pwa-v65"));
   assert.ok(read("render.yaml").includes("GEMINI_API_KEY"));
 });
