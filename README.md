@@ -24,7 +24,7 @@ facts to surface.
 - Live demo: https://tillora-seven.vercel.app (login required, see
   [Judge access](#judge-access))
 - Repository: https://github.com/Rush69/tillora
-- Demo video: __YOUTUBE_PUBLIC_URL__ (1:49, recorded phone run)
+- Demo video: https://youtu.be/OvIZSk6oSbk (1:49, recorded phone run)
 
 ## The core idea: AI proposes, code decides
 
@@ -309,9 +309,9 @@ Key environment variables (values never committed):
 The live demo requires login. Dedicated judge credentials are provided
 in the Devpost submission's private testing notes — not in this repo:
 
-- Owner (super-admin, reports + Copilot): name `__JUDGE_OWNER_NAME__`,
+- Owner (super-admin, reports + Copilot): name `Judge Owner`,
   PIN provided privately in the submission notes.
-- Cashier (checkout only): name `__JUDGE_CASHIER_NAME__`,
+- Cashier (checkout only): name `Judge Kasir`,
   PIN provided privately in the submission notes.
 
 ## Honest limits
